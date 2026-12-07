@@ -31,7 +31,7 @@
   community.docker.docker_container:
     name: gluetun-vpn
     image: "qmcgaw/gluetun:latest"
-    pull: true
+    pull: "{{ pull_docker_images | bool }}"
     state: started
     restart_policy: unless-stopped
     capabilities:
@@ -73,7 +73,7 @@
   community.docker.docker_container:
     name: qbittorrent
     image: "lscr.io/linuxserver/qbittorrent:latest"
-    pull: true
+    pull: "{{ pull_docker_images | bool }}"
     state: started
     restart_policy: unless-stopped
     network_mode: "container:gluetun-vpn"

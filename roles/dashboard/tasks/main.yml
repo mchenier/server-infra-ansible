@@ -34,7 +34,7 @@
   community.docker.docker_container:
     name: portal-dashboard
     image: "nginx:alpine"
-    pull: true
+    pull: "{{ pull_docker_images | bool }}"
     state: started
     restart_policy: unless-stopped
     ports:
@@ -48,7 +48,7 @@
   community.docker.docker_container:
     name: radar-recorder
     image: "python:3-alpine"
-    pull: true
+    pull: "{{ pull_docker_images | bool }}"
     state: started
     restart_policy: unless-stopped
     network_mode: host

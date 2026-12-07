@@ -6,7 +6,7 @@
     force_source: "{{ rebuild_custom_images | bool }}"
     build:
       path: "{{ role_path }}/files"
-      pull: true
+      pull: "{{ pull_docker_images | bool }}"
 
 - name: Déployer Web Terminal (ttyd)
   community.docker.docker_container:

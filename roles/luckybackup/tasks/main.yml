@@ -8,7 +8,7 @@
   community.docker.docker_container:
     name: luckybackup
     image: "ich777/luckybackup:latest"
-    pull: true
+    pull: "{{ pull_docker_images | bool }}"
     state: started
     restart_policy: unless-stopped
     ports:

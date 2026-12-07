@@ -1,6 +1,4 @@
 ---
 - name: Restart sftpgo
-  community.docker.docker_container:
-    name: sftpgo
-    state: started
-    restart: true
+  ansible.builtin.command: docker restart sftpgo
+  changed_when: true

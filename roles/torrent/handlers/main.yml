@@ -1,6 +1,4 @@
 ---
 - name: Restart qbittorrent
-  community.docker.docker_container:
-    name: qbittorrent
-    state: started
-    restart: true
+  ansible.builtin.command: docker restart qbittorrent
+  changed_when: true

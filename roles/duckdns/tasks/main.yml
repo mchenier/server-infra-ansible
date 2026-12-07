@@ -3,7 +3,7 @@
   community.docker.docker_container:
     name: duckdns-updater
     image: "lscr.io/linuxserver/duckdns:latest"
-    pull: true
+    pull: "{{ pull_docker_images | bool }}"
     state: started
     restart_policy: unless-stopped
     env:

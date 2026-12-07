@@ -1,6 +1,4 @@
 ---
 - name: Restart samba-server
-  community.docker.docker_container:
-    name: samba-server
-    state: started
-    restart: true
+  ansible.builtin.command: docker restart samba-server
+  changed_when: true

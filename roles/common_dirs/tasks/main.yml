@@ -3,9 +3,6 @@
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
-    owner: "{{ puid }}"
-    group: "{{ pgid }}"
-    mode: "0775"
   loop:
     - "{{ base_data_path }}"
     - "{{ base_data_path }}/photos"

@@ -1,12 +1,8 @@
 ---
 - name: Restart filebrowser-quantum
-  community.docker.docker_container:
-    name: filebrowser-quantum
-    state: started
-    restart: true
+  ansible.builtin.command: docker restart filebrowser-quantum
+  changed_when: true
 
 - name: Restart caddy-proxy
-  community.docker.docker_container:
-    name: caddy-proxy
-    state: started
-    restart: true
+  ansible.builtin.command: docker restart caddy-proxy
+  changed_when: true

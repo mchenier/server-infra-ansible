@@ -11,8 +11,9 @@ photos_dir: "/mnt/data/Martin/Pictures/Photos"
 portal_user: "martin"
 portal_home: "/home/martin"
 
-# Mettre true pour forcer le rebuild des images locales (caddy, ttyd, marketplace_bot)
-rebuild_custom_images: true
+# Mettre true pour forcer le rebuild des images locales ou le pull des images distantes
+rebuild_custom_images: false
+pull_docker_images: false
 
 ###############################################################################
 # Service Toggles (true / false)

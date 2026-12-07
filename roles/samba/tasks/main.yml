@@ -35,7 +35,7 @@
   community.docker.docker_container:
     name: samba-server
     image: "crazymax/samba:latest"
-    pull: true
+    pull: "{{ pull_docker_images | bool }}"
     state: started
     restart_policy: unless-stopped
     network_mode: host

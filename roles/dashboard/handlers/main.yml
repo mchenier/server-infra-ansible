@@ -1,6 +1,4 @@
 ---
 - name: Restart portal-dashboard
-  community.docker.docker_container:
-    name: portal-dashboard
-    state: started
-    restart: true
+  ansible.builtin.command: docker restart portal-dashboard
+  changed_when: true
