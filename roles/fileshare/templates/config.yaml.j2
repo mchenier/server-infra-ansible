@@ -1,0 +1,24 @@
+http:
+  port: 80
+  listen: ""
+  externalUrl: "https://{{ duckdns_domain }}:{{ fileshare_https_port }}"
+  trustProxyHeaders: true
+
+server:
+  database:
+    path: "/home/filebrowser/config/filebrowser.sqlite"
+  cacheDir: "/home/filebrowser/config/tmp"
+  sources:
+    - path: "/srv/shared_files"
+      config:
+        defaultEnabled: true
+
+auth:
+  methods:
+    password:
+      enabled: true
+      minLength: 6
+      signup: false
+
+frontend:
+  name: "FileShare"

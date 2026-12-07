@@ -1,0 +1,181 @@
+---
+- name: Préparation système hôte Debian (équivalent scripts/bootstrap.sh)
+  hosts: portal
+  become: true
+  gather_facts: true
+
+  vars:
+    infra_root: "{{ playbook_dir | dirname }}"
+
+  tasks:
+    - name: Installer les utilitaires système et ClamAV
+      ansible.builtin.apt:
+        name:
+          - ca-certificates
+          - curl
+          - gnupg
+          - wget
+          - git
+          - pciutils
+          - software-properties-common
+          - lsb-release
+          - mdadm
+          - cifs-utils
+          - clamav
+          - clamav-freshclam
+          - python3-docker
+          - python3-bcrypt
+        state: present
+        update_cache: true
+
+    - name: Activer clamav-freshclam
+      ansible.builtin.systemd:
+        name: clamav-freshclam
+        enabled: true
+        state: started
+
+    - name: Vérifier si Docker est déjà installé
+      ansible.builtin.command: docker --version
+      register: docker_check
+      changed_when: false
+      failed_when: false
+
+    - name: Ajouter le dépôt officiel Docker et installer Docker CE
+      when: docker_check.rc != 0
+      block:
+        - name: Créer /etc/apt/keyrings
+          ansible.builtin.file:
+            path: /etc/apt/keyrings
+            state: directory
+            mode: "0755"
+
+        - name: Télécharger la clé GPG Docker
+          ansible.builtin.get_url:
+            url: https://download.docker.com/linux/debian/gpg
+            dest: /etc/apt/keyrings/docker.asc
+            mode: "0644"
+
+        - name: Ajouter le dépôt APT Docker
+          ansible.builtin.apt_repository:
+            repo: "deb [arch={{ ansible_architecture | replace('x86_64', 'amd64') | replace('aarch64', 'arm64') }} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian {{ ansible_distribution_release }} stable"
+            filename: docker
+            state: present
+
+        - name: Installer docker-ce et plugins
+          ansible.builtin.apt:
+            name:
+              - docker-ce
+              - docker-ce-cli
+              - containerd.io
+              - docker-buildx-plugin
+              - docker-compose-plugin
+            state: present
+            update_cache: true
+
+    - name: Attendre /mnt/data avant le démarrage de Docker
+      ansible.builtin.file:
+        path: /etc/systemd/system/docker.service.d
+        state: directory
+        mode: "0755"
+
+    - name: Déployer override systemd docker mounts.conf
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/docker.service.d/mounts.conf
+        mode: "0644"
+        content: |
+          [Unit]
+          RequiresMountsFor=/mnt/data
+          After=mnt-data.mount local-fs.target remote-fs.target
+      notify: Reload systemd
+
+    - name: Activer et démarrer Docker
+      ansible.builtin.systemd:
+        name: docker
+        enabled: true
+        state: started
+
+    - name: Ajouter l'utilisateur au groupe docker
+      ansible.builtin.user:
+        name: "{{ portal_user }}"
+        groups: docker
+        append: true
+
+    - name: Détecter un GPU Nvidia
+      ansible.builtin.shell: lspci | grep -qi nvidia
+      register: nvidia_gpu_check
+      changed_when: false
+      failed_when: false
+
+    - name: Installer pilotes Nvidia et NVIDIA Container Toolkit si GPU présent
+      when: nvidia_gpu_check.rc == 0 or (plex_gpu_type == "nvidia")
+      block:
+        - name: Installer linux-headers, dkms, nvidia-driver
+          ansible.builtin.apt:
+            name:
+              - linux-headers-amd64
+              - dkms
+              - nvidia-driver
+              - firmware-misc-nonfree
+            state: present
+            update_cache: true
+
+        - name: Ajouter clé GPG NVIDIA Container Toolkit
+          ansible.builtin.shell: |
+            curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | gpg --dearmor --yes -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+            curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | \
+              sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' \
+              > /etc/apt/sources.list.d/nvidia-container-toolkit.list
+          args:
+            creates: /etc/apt/sources.list.d/nvidia-container-toolkit.list
+
+        - name: Installer nvidia-container-toolkit
+          ansible.builtin.apt:
+            name: nvidia-container-toolkit
+            state: present
+            update_cache: true
+
+        - name: Configurer runtime Nvidia pour Docker
+          ansible.builtin.command: nvidia-ctk runtime configure --runtime=docker
+          changed_when: false
+          notify: Restart docker
+
+    - name: Créer les liens CLI système (/usr/local/bin)
+      ansible.builtin.file:
+        src: "{{ infra_root }}/scripts/{{ item.src }}"
+        dest: "/usr/local/bin/{{ item.dest }}"
+        state: link
+        force: true
+      loop:
+        - { src: "scan_sandbox.sh", dest: "scan-sandbox" }
+        - { src: "list_disks.sh", dest: "liste-disques" }
+        - { src: "reset_sandbox.sh", dest: "reset-sandbox" }
+        - { src: "update_system.sh", dest: "maj-systeme" }
+        - { src: "update_system.sh", dest: "update-system" }
+
+    - name: Configurer les tâches cron de maintenance
+      ansible.builtin.cron:
+        name: "{{ item.name }}"
+        user: "{{ portal_user }}"
+        minute: "{{ item.minute | default(omit) }}"
+        hour: "{{ item.hour | default(omit) }}"
+        special_time: "{{ item.special_time | default(omit) }}"
+        job: "{{ item.job }}"
+      loop:
+        - name: "Portal LuckyBackup daily restart"
+          minute: "0"
+          hour: "6"
+          job: "/usr/bin/docker restart luckybackup >/dev/null 2>&1"
+        - name: "Portal Daily App Backup"
+          minute: "0"
+          hour: "3"
+          job: "{{ base_data_path }}/backups/backup_all.sh >/dev/null 2>&1"
+
+  handlers:
+    - name: Reload systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Restart docker
+      ansible.builtin.systemd:
+        name: docker
+        state: restarted

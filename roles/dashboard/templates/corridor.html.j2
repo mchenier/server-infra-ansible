@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Portal HomeLab — Carte Satellite Interactive du Couloir</title>
+  <link rel="icon" type="image/png" href="/favicon.png?v=homelab">
+  <link rel="shortcut icon" href="/favicon.ico">
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';">
+  
+  <style>
+    :root {
+      --bg: #0c1017;
+      --panel-bg: #141b26;
+      --panel-border: #232f42;
+      --portal-blue: #00a2ff;
+      --portal-blue-glow: rgba(0, 162, 255, 0.4);
+      --portal-orange: #ff7300;
+      --portal-orange-glow: rgba(255, 115, 0, 0.4);
+      --portal-green: #10b981;
+      --aperture-yellow: #f5a623;
+      --text: #f0f4f8;
+      --text-muted: #8b9bb4;
+      --mono: "SF Mono", "Roboto Mono", Menlo, Consolas, Courier, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "DIN Alternate", "Trebuchet MS", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* En-tête Aperture */
+    .top-bar {
+      background: #101622;
+      border-bottom: 2px solid var(--panel-border);
+      padding: 0.5rem 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      z-index: 1000;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+    }
+
+    .hazard-stripe {
+      height: 4px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--portal-orange),
+        var(--portal-orange) 10px,
+        #111 10px,
+        #111 20px
+      );
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .aperture-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: conic-gradient(
+        #ff7300 0deg 45deg,
+        #0a0d14 45deg 60deg,
+        #ff7300 60deg 105deg,
+        #0a0d14 105deg 120deg,
+        #ff7300 120deg 165deg,
+        #0a0d14 165deg 180deg,
+        #ff7300 180deg 225deg,
+        #0a0d14 225deg 240deg,
+        #ff7300 240deg 285deg,
+        #0a0d14 285deg 300deg,
+        #ff7300 300deg 345deg,
+        #0a0d14 345deg 360deg
+      );
+      box-shadow: 0 0 10px var(--portal-orange-glow);
+    }
+
+    .brand-titles h1 {
+      font-size: 1.1rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand-titles p {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-family: var(--mono);
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: #141b26;
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      padding: 0.35rem 0.65rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: var(--mono);
+    }
+
+    .btn:hover {
+      background: #1a2332;
+      border-color: var(--portal-blue);
+      color: #fff;
+    }
+
+    .btn-orange {
+      border-color: rgba(255, 115, 0, 0.5);
+      color: #ff9d42;
+    }
+    .btn-orange:hover, .btn-orange.active {
+      background: rgba(255, 115, 0, 0.2);
+      border-color: var(--portal-orange);
+      box-shadow: 0 0 10px rgba(255, 115, 0, 0.4);
+      color: #fff;
+    }
+
+    .btn-blue {
+      border-color: rgba(0, 162, 255, 0.5);
+      color: #38bdf8;
+    }
+    .btn-blue:hover, .btn-blue.active {
+      background: rgba(0, 162, 255, 0.2);
+      border-color: var(--portal-blue);
+      box-shadow: 0 0 10px rgba(0, 162, 255, 0.4);
+      color: #fff;
+    }
+
+    .btn-nav-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: #141b26;
+      border: 1px solid #2a374d;
+      color: #e2e8f0;
+      padding: 0.35rem 0.75rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      font-family: var(--mono);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+    .btn-nav-home:hover {
+      background: #1b2537;
+      border-color: var(--portal-blue);
+      color: #ffffff;
+      box-shadow: 0 0 10px var(--portal-blue-glow);
+      transform: translateY(-1px);
+    }
+    .btn-nav-home:active {
+      transform: translateY(0);
+    }
+    @media (max-width: 580px) {
+      .btn-nav-home span.txt {
+        display: none;
+      }
+      .btn-nav-home {
+        padding: 0.35rem 0.55rem;
+      }
+    }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #4ade80;
+      padding: 0.25rem 0.55rem;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-family: var(--mono);
+      font-weight: bold;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--portal-green);
+      box-shadow: 0 0 8px var(--portal-green);
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.3; transform: scale(0.85); }
+    }
+
+    /* Conteneur de la carte */
+    #map {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background: #090d14;
+      z-index: 1;
+    }
+
+    /* HUD flottant supérieur sur la carte */
+    .floating-hud {
+      position: absolute;
+      top: 65px;
+      left: 15px;
+      z-index: 500;
+      background: rgba(12, 16, 23, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 0.6rem 0.9rem;
+      font-size: 0.78rem;
+      font-family: var(--mono);
+      color: #cbd5e1;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+      pointer-events: auto;
+      max-width: 380px;
+    }
+
+    .floating-hud h3 {
+      font-size: 0.85rem;
+      color: #ff9d42;
+      margin-bottom: 0.35rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: 0.25rem;
+      font-size: 0.72rem;
+    }
+
+    .hud-row span.val {
+      color: #fff;
+      font-weight: bold;
+    }
+
+    /* Carte de vol en direct (flottante en bas) */
+    .flight-dock {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 500;
+      background: rgba(14, 20, 30, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--portal-orange);
+      border-radius: 8px;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.7), 0 0 15px rgba(255, 115, 0, 0.25);
+      transition: all 0.3s ease;
+      max-width: 90vw;
+    }
+
+    .flight-dock.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(20px);
+    }
+
+    .fd-main {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .fd-flight {
+      font-size: 1.2rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      color: #fff;
+      font-family: var(--mono);
+    }
+
+    .fd-type {
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+
+    .fd-route {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+    .fd-orig { color: #38bdf8; }
+    .fd-dest { color: #4ade80; }
+
+    .fd-telemetry {
+      display: flex;
+      gap: 1rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: #94a3b8;
+      border-left: 1px solid var(--panel-border);
+      padding-left: 1rem;
+    }
+    .fd-telemetry strong {
+      color: #fff;
+    }
+
+    /* Style de l'icône de Maison Leaflet */
+    .house-marker-icon {
+      background: transparent;
+      border: none;
+    }
+    .house-pulse-wrapper {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .house-pulse-ring {
+      position: absolute;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--portal-orange);
+      box-shadow: 0 0 12px var(--portal-orange-glow);
+      animation: pulseRing 2.5s infinite ease-out;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.6); opacity: 1; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+    .house-pin {
+      width: 32px;
+      height: 32px;
+      background: #141b26;
+      border: 2px solid var(--portal-orange);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.8);
+      z-index: 2;
+    }
+
+    /* Style de l'icône d'Avion Leaflet avec rotation fluide */
+    .plane-marker-icon {
+      background: transparent;
+      border: none;
+      transition: transform 0.8s linear;
+    }
+
+    .plane-svg-wrap {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.8));
+    }
+
+    .plane-svg {
+      width: 36px;
+      height: 36px;
+      transition: transform 0.4s ease-out;
+    }
+
+    /* Badge texte au-dessus de l'avion */
+    .plane-label-pill {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(10, 16, 26, 0.9);
+      border: 1px solid var(--portal-blue);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: bold;
+      padding: 0.1rem 0.4rem;
+      border-radius: 3px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+
+    .plane-label-pill.descending {
+      border-color: #4ade80;
+      color: #4ade80;
+    }
+
+    /* Custom Leaflet Popups */
+    .leaflet-popup-content-wrapper {
+      background: rgba(14, 20, 30, 0.95) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--portal-orange) !important;
+      border-radius: 6px !important;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.8) !important;
+      padding: 0 !important;
+    }
+    .leaflet-popup-content {
+      margin: 0.75rem 0.95rem !important;
+      line-height: 1.4 !important;
+    }
+    .leaflet-popup-tip {
+      background: rgba(14, 20, 30, 0.95) !important;
+      border: 1px solid var(--portal-orange) !important;
+    }
+
+    .popup-title {
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      border-bottom: 1px solid var(--panel-border);
+      padding-bottom: 0.35rem;
+      margin-bottom: 0.4rem;
+    }
+    .popup-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: 0.75rem;
+      font-family: var(--mono);
+      color: var(--text-muted);
+      margin-bottom: 0.2rem;
+    }
+    .popup-row strong {
+      color: #f1f5f9;
+    }
+
+    /* Repères textuels de limites */
+    .boundary-tag {
+      background: rgba(10, 16, 26, 0.85);
+      border: 1px solid rgba(0, 162, 255, 0.5);
+      color: #38bdf8;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: bold;
+      padding: 0.15rem 0.45rem;
+      border-radius: 3px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    @media (max-width: 768px) {
+      .floating-hud { display: none; }
+      .flight-dock { flex-direction: column; align-items: flex-start; gap: 0.4rem; bottom: 10px; width: 94vw; }
+      .fd-telemetry { border-left: none; padding-left: 0; }
+      .top-bar { padding: 0.4rem 0.6rem; }
+      .brand-titles h1 { font-size: 0.95rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hazard-stripe"></div>
+
+  <!-- En-tête Top Bar -->
+  <div class="top-bar">
+    <div class="brand-wrap">
+      <img src="/portal_badge.png?v=homelab" class="portal-badge" alt="Portal HomeLab" style="height: 38px; width: auto; filter: drop-shadow(0 0 10px rgba(0, 162, 255, 0.45));">
+      <div class="brand-titles">
+        <h1>Carte Satellite Live</h1>
+        <p>Axe RWY 24 • Neufchâtel & Bois-Brûlés</p>
+      </div>
+    </div>
+
+    <div class="hud-controls">
+      <a href="/" class="btn-nav-home" title="Retour au Dashboard">← 🏠 <span class="txt">Dashboard</span></a>
+
+      <div class="live-badge">
+        <div class="live-dot"></div>
+        <span id="liveStatusLabel">RADAR EN DIRECT</span>
+      </div>
+
+      <button class="btn btn-orange" onclick="resetToHomeBounds()" title="Recentrer sur le cadrage de quartier (Ormière à Bastien)">
+        🎯 Recentrer Quartier
+      </button>
+
+      <button class="btn" id="btnCorridorToggle" onclick="toggleCorridorOverlay()" title="Afficher/Masquer le tracé du couloir">
+        📐 Couloir 225°
+      </button>
+
+      <button class="btn btn-blue" id="btnFilterToggle" onclick="toggleFilterCorridor()" title="Basculer entre couloir seul ou tous les vols de Québec">
+        Couloir Seul
+      </button>
+
+      <button class="btn" onclick="toggleFullScreen()" title="Plein écran">
+        ⛶
+      </button>
+
+      <a href="/kiosk" class="btn btn-orange" target="_blank" title="Écran Salon Kiosk">
+        📺 Kiosk
+      </a>
+    </div>
+  </div>
+
+  <!-- HUD Flottant d'information locale -->
+  <div class="floating-hud">
+    <h3>🛰️ Cadrage Tactique de Quartier</h3>
+    <div class="hud-row">
+      <span>Limite Ouest :</span>
+      <span class="val">Bd de l'Ormière</span>
+    </div>
+    <div class="hud-row">
+      <span>Limite Est / Nord :</span>
+      <span class="val">Bd Bastien / Lebourgneuf</span>
+    </div>
+    <div class="hud-row">
+      <span>Axe d'approche :</span>
+      <span class="val">Cap 225° vers RWY 24</span>
+    </div>
+    <div class="hud-row">
+      <span>Distance Maison :</span>
+      <span class="val">Anneaux 500 m & 1 km</span>
+    </div>
+    <div class="hud-row">
+      <span>Vols en approche :</span>
+      <span class="val" id="hudPlaneCount" style="color: #4ade80;">0 actif</span>
+    </div>
+  </div>
+
+  <!-- Carte Leaflet interactive -->
+  <div id="map"></div>
+
+  <!-- Dock du vol en cours sous la carte -->
+  <div class="flight-dock hidden" id="flightDock">
+    <div class="fd-main">
+      <div class="fd-flight" id="fdFlight">--</div>
+      <div class="fd-type" id="fdType">--</div>
+    </div>
+    <div class="fd-route">
+      <span class="fd-orig" id="fdOrig">--</span>
+      <span>➔</span>
+      <span class="fd-dest" id="fdDest">YQB</span>
+    </div>
+    <div class="fd-telemetry">
+      <span>Alt : <strong id="fdAlt">-- ft</strong></span>
+      <span>Vitesse : <strong id="fdSpeed">-- km/h</strong></span>
+      <span>Cap : <strong id="fdTrack">--°</strong></span>
+      <span>Domicile : <strong id="fdDist" style="color: #ff9d42;">-- km</strong></span>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script>
+    if (typeof L === 'undefined') {
+      document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');
+    }
+  </script>
+
+  <script>
+    // 1. Paramètres géographiques
+    const RADAR_LAT = {{ radar_default_lat }};
+    const RADAR_LON = {{ radar_default_lon }};
+    const RADAR_RADIUS = {{ radar_default_radius_nm }};
+    const RADAR_MAX_ALT = {{ radar_max_altitude_ft }};
+    const YQB_LON = -71.3933;
+
+    // Bornes de cadrage de quartier (Ormière à Bastien)
+    // Gauche : Blvd de l'Ormière (-71.368°)
+    // Droite : Blvd Bastien (-71.310°)
+    // Haut : Neufchâtel Nord (46.858°)
+    // Bas : Chauveau / Les Saules (46.818°)
+    const NEIGHBORHOOD_BOUNDS = [
+      [46.818, -71.368],
+      [46.858, -71.310]
+    ];
+
+    let filterCorridorOnly = true;
+    let showCorridorOverlay = true;
+
+    // 2. Initialisation de la carte Leaflet
+    const map = L.map('map', {
+      zoomControl: true,
+      attributionControl: false
+    });
+
+    // Cadrage initial exact
+    map.fitBounds(NEIGHBORHOOD_BOUNDS);
+
+    // Fonction de recentrage sur demande
+    function resetToHomeBounds() {
+      map.flyToBounds(NEIGHBORHOOD_BOUNDS, {
+        duration: 0.8,
+        easeLinearity: 0.5
+      });
+    }
+
+    // 3. Couches de tuiles (Google Satellite en priorité)
+    const googleHybrid = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      subdomains: ['0', '1', '2', '3']
+    });
+
+    const googleSatPure = L.tileLayer('https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      subdomains: ['0', '1', '2', '3']
+    });
+
+    const esriWorld = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19
+    });
+
+    // Activer Google Satellite Hybride par défaut
+    googleHybrid.addTo(map);
+
+    // Contrôle de sélection des fonds satellite
+    const baseLayers = {
+      "🛰️ Google Satellite + Rues": googleHybrid,
+      "🛰️ Google Satellite Pur": googleSatPure,
+      "🛰️ ESRI World Imagery": esriWorld
+    };
+    L.control.layers(baseLayers, null, { position: 'topright' }).addTo(map);
+
+    // 4. Marqueur de la Maison (Rue des Bois-Brûlés)
+    const houseIcon = L.divIcon({
+      className: 'house-marker-icon',
+      html: `
+        <div class="house-pulse-wrapper">
+          <div class="house-pulse-ring"></div>
+          <div class="house-pin">🏠</div>
+        </div>
+      `,
+      iconSize: [44, 44],
+      iconAnchor: [22, 22]
+    });
+
+    const houseMarker = L.marker([RADAR_LAT, RADAR_LON], {
+      icon: houseIcon,
+      zIndexOffset: 1000
+    }).addTo(map);
+
+    houseMarker.bindPopup(`
+      <div class="popup-title">🏠 Votre Maison (Bois-Brûlés)</div>
+      <div class="popup-row"><span>Secteur :</span><strong>Neufchâtel / Chauveau</strong></div>
+      <div class="popup-row"><span>GPS :</span><strong>` + RADAR_LAT.toFixed(4) + `° N, ` + Math.abs(RADAR_LON).toFixed(4) + `° O</strong></div>
+      <div class="popup-row"><span>Fonction :</span><strong>Station Radar ADS-B locale</strong></div>
+      <div class="popup-row"><span>Survol :</span><strong>Axe final RWY 24 à ~750 m</strong></div>
+    `);
+
+    // Cercles de distance (500m et 1 km)
+    const circle500m = L.circle([RADAR_LAT, RADAR_LON], {
+      radius: 500,
+      color: '#ff7300',
+      weight: 1.5,
+      dashArray: '5, 8',
+      fillColor: '#ff7300',
+      fillOpacity: 0.04
+    }).addTo(map);
+    circle500m.bindTooltip('500 m', { permanent: false, direction: 'right' });
+
+    const circle1000m = L.circle([RADAR_LAT, RADAR_LON], {
+      radius: 1000,
+      color: '#ff7300',
+      weight: 1.2,
+      dashArray: '4, 10',
+      fillColor: '#ff7300',
+      fillOpacity: 0.02
+    }).addTo(map);
+    circle1000m.bindTooltip('1 km', { permanent: false, direction: 'right' });
+
+    // 5. Tracé du couloir d'approche RWY 24 (cap 225°)
+    const corridorLayerGroup = L.layerGroup().addTo(map);
+
+    function buildCorridorGraphics() {
+      corridorLayerGroup.clearLayers();
+
+      // Polygone du couloir (~400m de chaque côté de l'axe)
+      const corridorPolygon = L.polygon([
+        [46.864, -71.306],
+        [46.860, -71.314],
+        [46.812, -71.369],
+        [46.818, -71.361]
+      ], {
+        color: '#00a2ff',
+        weight: 1.5,
+        fillColor: '#00a2ff',
+        fillOpacity: 0.09,
+        dashArray: '6, 6'
+      });
+      corridorLayerGroup.addLayer(corridorPolygon);
+
+      // Ligne médiane d'approche
+      const centerline = L.polyline([
+        [46.862, -71.310],
+        [46.815, -71.365]
+      ], {
+        color: '#38bdf8',
+        weight: 2.5,
+        opacity: 0.85
+      });
+      centerline.bindTooltip('AXE FINAL RWY 24 (CAP 225° ➔ YQB)', {
+        permanent: false,
+        direction: 'top',
+        className: 'boundary-tag'
+      });
+      corridorLayerGroup.addLayer(centerline);
+
+      // Étiquette Bd de l'Ormière
+      const ormiereMarker = L.marker([46.845, -71.368], {
+        icon: L.divIcon({
+          className: 'boundary-tag',
+          html: '◄ BD DE L\'ORMIÈRE'
+        })
+      });
+      corridorLayerGroup.addLayer(ormiereMarker);
+
+      // Étiquette Bd Bastien
+      const bastienMarker = L.marker([46.857, -71.325], {
+        icon: L.divIcon({
+          className: 'boundary-tag',
+          html: 'BD BASTIEN ►'
+        })
+      });
+      corridorLayerGroup.addLayer(bastienMarker);
+    }
+    buildCorridorGraphics();
+
+    function toggleCorridorOverlay() {
+      showCorridorOverlay = !showCorridorOverlay;
+      const btn = document.getElementById('btnCorridorToggle');
+      if (showCorridorOverlay) {
+        map.addLayer(corridorLayerGroup);
+        if (btn) btn.classList.remove('btn-orange');
+      } else {
+        map.removeLayer(corridorLayerGroup);
+        if (btn) btn.classList.add('btn-orange');
+      }
+    }
+
+    function toggleFilterCorridor() {
+      filterCorridorOnly = !filterCorridorOnly;
+      const btn = document.getElementById('btnFilterToggle');
+      if (btn) {
+        btn.textContent = filterCorridorOnly ? 'Couloir Seul' : 'Tous les vols';
+        btn.classList.toggle('btn-blue', filterCorridorOnly);
+      }
+      fetchLiveAircraft();
+    }
+
+    // 6. Gestion des Avions en direct
+    const planeMarkers = {}; // id -> { marker, trail, data }
+    const cachedRoutes = {};
+
+    // Silhouette d'avion SVG orientée (Nez vers le haut / 0°)
+    function createAirplaneSvg(color) {
+      return `
+        <svg class="plane-svg" viewBox="0 0 100 100" fill="` + color + `" stroke="#ffffff" stroke-width="4">
+          <path d="M 50,5 
+                   L 56,36 
+                   L 95,50 
+                   L 95,58 
+                   L 56,53 
+                   L 55,75 
+                   L 68,85 
+                   L 68,92 
+                   L 50,88 
+                   L 32,92 
+                   L 32,85 
+                   L 45,75 
+                   L 44,53 
+                   L 5,58 
+                   L 5,50 
+                   L 44,36 Z" />
+        </svg>
+      `;
+    }
+
+    function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return (R * c).toFixed(1);
+    }
+
+    async function loadRouteCache() {
+      try {
+        const res = await fetch('/history.json?t=' + Date.now());
+        if (res.ok) {
+          const hist = await res.json();
+          if (Array.isArray(hist)) {
+            hist.forEach(h => {
+              if (h.flight) cachedRoutes[h.flight] = h;
+            });
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function fetchLiveAircraft() {
+      try {
+        const url = '/api/radar/' + RADAR_LAT.toFixed(4) + '/' + RADAR_LON.toFixed(4) + '/' + RADAR_RADIUS;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        const rawPlanes = data.ac || [];
+
+        // Filtrer selon couloir ou altitude
+        const validPlanes = rawPlanes.filter(p => {
+          if (!p.lat || !p.lon) return false;
+          if (!p.alt_baro || p.alt_baro === 'ground') return false;
+          if (p.alt_baro > RADAR_MAX_ALT) return false;
+
+          if (filterCorridorOnly) {
+            if (p.lat < (RADAR_LAT - 0.015)) return false;
+            if (p.lon < YQB_LON) return false;
+            const tr = p.track;
+            if (tr !== undefined && tr !== null && !(tr >= 180 && tr <= 295)) return false;
+          }
+          return true;
+        });
+
+        const activeIds = new Set();
+        let closestPlane = null;
+        let minDistance = 999;
+
+        validPlanes.forEach(p => {
+          const id = p.hex || p.flight;
+          if (!id) return;
+          activeIds.add(id);
+
+          const lat = p.lat;
+          const lon = p.lon;
+          const track = p.track || 225;
+          const alt = p.alt_baro || 0;
+          const speedKmh = p.gs ? Math.round(p.gs * 1.852) : null;
+          const flightCode = (p.flight || p.r || id).trim();
+          const distKm = parseFloat(calculateDistanceKm(RADAR_LAT, RADAR_LON, lat, lon));
+
+          const meta = cachedRoutes[flightCode] || {};
+          const orig = meta.origin ? (meta.origin.city || meta.origin.code) : 'En approche';
+          const dest = meta.destination ? meta.destination.code : 'YQB';
+          const typeName = meta.typeName || p.t || 'Aéronef';
+
+          if (distKm < minDistance) {
+            minDistance = distKm;
+            closestPlane = { id, flight: flightCode, type: typeName, orig, dest, alt, speedKmh, track, distKm };
+          }
+
+          // Déterminer la couleur : vert vif si approche RWY 24, bleu cyan sinon
+          const isApproaching = (track >= 200 && track <= 250);
+          const planeColor = isApproaching ? '#4ade80' : '#00e5ff';
+
+          if (planeMarkers[id]) {
+            // Mettre à jour la position existante
+            const item = planeMarkers[id];
+            item.marker.setLatLng([lat, lon]);
+
+            // Mettre à jour l'orientation SVG
+            const svgEl = item.marker.getElement() ? item.marker.getElement().querySelector('.plane-svg') : null;
+            if (svgEl) {
+              svgEl.style.transform = 'rotate(' + track + 'deg)';
+            }
+
+            // Mettre à jour le badge texte
+            const pillEl = item.marker.getElement() ? item.marker.getElement().querySelector('.plane-label-pill') : null;
+            if (pillEl) {
+              pillEl.textContent = flightCode + ' • ' + alt.toLocaleString() + ' pi';
+            }
+
+            // Mettre à jour la trace (traînée)
+            item.trail.addLatLng([lat, lon]);
+            if (item.trail.getLatLngs().length > 30) {
+              item.trail.setLatLngs(item.trail.getLatLngs().slice(-30));
+            }
+          } else {
+            // Créer un nouveau marqueur
+            const customIcon = L.divIcon({
+              className: 'plane-marker-icon',
+              html: `
+                <div class="plane-svg-wrap">
+                  <div class="plane-label-pill ` + (isApproaching ? 'descending' : '') + `">` + flightCode + ` • ` + alt.toLocaleString() + ` pi</div>
+                  ` + createAirplaneSvg(planeColor) + `
+                </div>
+              `,
+              iconSize: [48, 48],
+              iconAnchor: [24, 24]
+            });
+
+            const marker = L.marker([lat, lon], {
+              icon: customIcon,
+              zIndexOffset: 800
+            }).addTo(map);
+
+            // Appliquer l'angle immédiatement après insertion DOM
+            setTimeout(() => {
+              const svgEl = marker.getElement() ? marker.getElement().querySelector('.plane-svg') : null;
+              if (svgEl) svgEl.style.transform = 'rotate(' + track + 'deg)';
+            }, 50);
+
+            // Traînée de vol
+            const trail = L.polyline([[lat, lon]], {
+              color: planeColor,
+              weight: 3,
+              opacity: 0.6,
+              dashArray: '4, 6'
+            }).addTo(map);
+
+            // Popup détaillée au clic
+            marker.bindPopup(`
+              <div class="popup-title">✈️ ` + flightCode + `</div>
+              <div class="popup-row"><span>Appareil :</span><strong>` + typeName + `</strong></div>
+              <div class="popup-row"><span>Liaison :</span><strong style="color: #38bdf8;">` + orig + ` ➔ ` + dest + `</strong></div>
+              <div class="popup-row"><span>Altitude :</span><strong>` + alt.toLocaleString() + ` ft (` + Math.round(alt * 0.3048) + ` m)</strong></div>
+              ` + (speedKmh ? '<div class="popup-row"><span>Vitesse :</span><strong>' + speedKmh + ' km/h</strong></div>' : '') + `
+              <div class="popup-row"><span>Cap :</span><strong>` + Math.round(track) + `° (` + getCompass(track) + `)</strong></div>
+              <div class="popup-row"><span>Distance Maison :</span><strong style="color: #ff9d42;">` + distKm + ` km</strong></div>
+            `);
+
+            planeMarkers[id] = { marker, trail, data: p };
+          }
+        });
+
+        // Supprimer les avions disparus du radar
+        Object.keys(planeMarkers).forEach(id => {
+          if (!activeIds.has(id)) {
+            map.removeLayer(planeMarkers[id].marker);
+            map.removeLayer(planeMarkers[id].trail);
+            delete planeMarkers[id];
+          }
+        });
+
+        // Mettre à jour l'en-tête et le dock de vol
+        const count = validPlanes.length;
+        const hudCountEl = document.getElementById('hudPlaneCount');
+        if (hudCountEl) {
+          hudCountEl.textContent = count + ' actif' + (count > 1 ? 's' : '');
+          hudCountEl.style.color = count > 0 ? '#4ade80' : '#cbd5e1';
+        }
+
+        const dockEl = document.getElementById('flightDock');
+        if (closestPlane) {
+          dockEl.classList.remove('hidden');
+          document.getElementById('fdFlight').textContent = closestPlane.flight;
+          document.getElementById('fdType').textContent = closestPlane.type;
+          document.getElementById('fdOrig').textContent = closestPlane.orig;
+          document.getElementById('fdDest').textContent = closestPlane.dest;
+          document.getElementById('fdAlt').textContent = closestPlane.alt.toLocaleString() + ' ft';
+          document.getElementById('fdSpeed').textContent = (closestPlane.speedKmh ? closestPlane.speedKmh + ' km/h' : '--');
+          document.getElementById('fdTrack').textContent = Math.round(closestPlane.track) + '°';
+          document.getElementById('fdDist').textContent = closestPlane.distKm + ' km';
+        } else {
+          dockEl.classList.add('hidden');
+        }
+
+      } catch (e) {
+        console.warn('Erreur radar live:', e);
+      }
+    }
+
+    function getCompass(deg) {
+      if (deg === undefined || deg === null) return '';
+      const dirs = ['Nord ↑', 'Nord-Est ↗', 'Est →', 'Sud-Est ↘', 'Sud ↓', 'Sud-Ouest ↙', 'Ouest ←', 'Nord-Ouest ↖'];
+      const idx = Math.round(deg / 45) % 8;
+      return dirs[idx];
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    }
+
+    // Démarrage initial
+    loadRouteCache();
+    fetchLiveAircraft();
+
+    // Actualisation continue toutes les 2.5 secondes
+    setInterval(fetchLiveAircraft, 2500);
+    setInterval(loadRouteCache, 20000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+---
+- name: Créer le réseau Docker fileshare_net
+  community.docker.docker_network:
+    name: fileshare_net
+    state: present
+
+- name: Créer les volumes Docker persistants Caddy
+  community.docker.docker_volume:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - fileshare_caddy_data
+    - fileshare_caddy_config
+
+- name: Générer Caddyfile
+  ansible.builtin.template:
+    src: Caddyfile.j2
+    dest: "{{ fileshare_config_dir }}/Caddyfile"
+    mode: "0644"
+  no_log: true
+  notify: Restart caddy-proxy
+
+- name: Générer config.yaml FileBrowser
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ fileshare_config_dir }}/config.yaml"
+    mode: "0644"
+  notify: Restart filebrowser-quantum
+
+- name: Builder l'image custom Caddy avec module DuckDNS
+  community.docker.docker_image:
+    name: "fileshare-caddy:latest"
+    source: build
+    force_source: "{{ rebuild_custom_images | bool }}"
+    build:
+      path: "{{ role_path }}/files"
+      pull: true
+
+- name: Déployer filebrowser-quantum
+  community.docker.docker_container:
+    name: filebrowser-quantum
+    image: "ghcr.io/gtsteffaniak/filebrowser:stable-slim"
+    pull: true
+    state: started
+    restart_policy: unless-stopped
+    networks:
+      - name: fileshare_net
+        aliases:
+          - filebrowser
+    ports:
+      - "{{ fileshare_local_port }}:80"
+    env:
+      FILEBROWSER_CONFIG: "/home/filebrowser/config/config.yaml"
+      PUID: "{{ puid }}"
+      PGID: "{{ pgid }}"
+      TZ: "{{ timezone }}"
+    volumes:
+      - "{{ fileshare_config_dir }}:/home/filebrowser/config"
+      - "{{ fileshare_storage_dir }}:/srv/shared_files"
+
+- name: Synchroniser les identifiants FileShare
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ role_path }}/files/set_fileshare_password.py"
+      - "{{ fileshare_config_dir }}"
+      - "{{ fileshare_admin_user }}"
+      - "{{ fileshare_admin_password }}"
+  no_log: true
+  changed_when: false
+
+- name: Déployer caddy-proxy
+  community.docker.docker_container:
+    name: caddy-proxy
+    image: "fileshare-caddy:latest"
+    state: started
+    restart_policy: unless-stopped
+    networks:
+      - name: fileshare_net
+    ports:
+      - "{{ fileshare_https_port }}:{{ fileshare_https_port }}"
+    volumes:
+      - "{{ fileshare_config_dir }}/Caddyfile:/etc/caddy/Caddyfile:ro"
+      - "fileshare_caddy_data:/data"
+      - "fileshare_caddy_config:/config"

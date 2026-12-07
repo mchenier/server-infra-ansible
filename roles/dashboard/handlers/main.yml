@@ -1,0 +1,6 @@
+---
+- name: Restart portal-dashboard
+  community.docker.docker_container:
+    name: portal-dashboard
+    state: started
+    restart: true

@@ -1,0 +1,30 @@
+---
+- name: S'assurer que 01-set-ngax-theme.sh est exécutable
+  ansible.builtin.file:
+    path: "{{ role_path }}/files/01-set-ngax-theme.sh"
+    mode: "0755"
+
+- name: Déployer Duplicati
+  community.docker.docker_container:
+    name: duplicati
+    image: "lscr.io/linuxserver/duplicati:latest"
+    pull: true
+    state: started
+    restart_policy: unless-stopped
+    ports:
+      - "{{ duplicati_web_port }}:8200"
+    env:
+      PUID: "{{ puid }}"
+      PGID: "{{ pgid }}"
+      TZ: "{{ timezone }}"
+      SETTINGS_ENCRYPTION_KEY: "{{ duplicati_encryption_key }}"
+      CLI_ARGS: "--webservice-password={{ duplicati_password }} --webservice-allowed-hostnames=*"
+    volumes:
+      - "{{ duplicati_config_dir }}:/config"
+      - "{{ duplicati_source_dir }}:/source"
+      - "{{ duplicati_source_dir }}/restores:/restore"
+      - "{{ raid_data_dir }}:/data"
+      - "{{ raid_data_dir }}:/source/data"
+      - "/mnt:/mnt"
+      - "{{ role_path }}/files/01-set-ngax-theme.sh:/custom-cont-init.d/01-set-ngax-theme.sh"
+  no_log: true

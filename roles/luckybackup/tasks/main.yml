@@ -1,0 +1,28 @@
+---
+- name: S'assurer que user.sh est exécutable
+  ansible.builtin.file:
+    path: "{{ role_path }}/files/user.sh"
+    mode: "0755"
+
+- name: Déployer LuckyBackup
+  community.docker.docker_container:
+    name: luckybackup
+    image: "ich777/luckybackup:latest"
+    pull: true
+    state: started
+    restart_policy: unless-stopped
+    ports:
+      - "{{ luckybackup_web_port }}:8080"
+    env:
+      UID: "{{ puid }}"
+      GID: "{{ pgid }}"
+      ROOT: "true"
+      DATA_PERMS: "770"
+      UMASK: "000"
+      TZ: "{{ timezone }}"
+    volumes:
+      - "{{ luckybackup_config_dir }}:/luckybackup"
+      - "{{ role_path }}/files/user.sh:/opt/custom/user.sh:ro"
+      - "{{ base_data_path }}:/portal_data"
+      - "/mnt:/mnt"
+      - "{{ raid_data_dir }}:/data"

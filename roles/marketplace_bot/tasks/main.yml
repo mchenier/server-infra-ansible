@@ -1,0 +1,35 @@
+---
+- name: Builder l'image portal-marketplace-bot
+  community.docker.docker_image:
+    name: "portal-marketplace-bot:latest"
+    source: build
+    force_source: "{{ rebuild_custom_images | bool }}"
+    build:
+      path: "{{ role_path }}/files"
+      pull: true
+
+- name: Déployer Marketplace Deal Radar Bot
+  community.docker.docker_container:
+    name: portal-marketplace-bot
+    image: "portal-marketplace-bot:latest"
+    state: started
+    restart_policy: unless-stopped
+    ports:
+      - "{{ marketplace_bot_port }}:{{ marketplace_bot_port }}"
+    env:
+      GEMINI_API_KEY: "{{ gemini_api_key }}"
+      SEARCH_QUERY: "{{ marketplace_search_query }}"
+      SEARCH_CITY: "{{ marketplace_search_city }}"
+      SEARCH_RADIUS_KM: "{{ marketplace_search_radius_km | string }}"
+      CHECK_INTERVAL: "{{ marketplace_check_interval | string }}"
+      BOT_PORT: "{{ marketplace_bot_port | string }}"
+      DATA_DIR: "/data"
+      DASHBOARD_DIR: "/dashboard"
+      HA_URL: "{{ marketplace_ha_url }}"
+      HA_TOKEN: "{{ marketplace_ha_token }}"
+      HA_NOTIFY_SERVICE: "{{ marketplace_ha_notify_service }}"
+      HA_NOTIFY_MIN_SCORE: "{{ marketplace_ha_notify_min_score | string }}"
+    volumes:
+      - "{{ marketplace_bot_dir }}:/data"
+      - "{{ dashboard_dir }}:/dashboard"
+  no_log: true

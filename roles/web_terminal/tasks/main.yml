@@ -1,0 +1,35 @@
+---
+- name: Builder l'image portal-web-terminal
+  community.docker.docker_image:
+    name: "portal-web-terminal:latest"
+    source: build
+    force_source: "{{ rebuild_custom_images | bool }}"
+    build:
+      path: "{{ role_path }}/files"
+      pull: true
+
+- name: Déployer Web Terminal (ttyd)
+  community.docker.docker_container:
+    name: web-terminal
+    image: "portal-web-terminal:latest"
+    state: started
+    restart_policy: unless-stopped
+    ports:
+      - "{{ web_terminal_port }}:7681"
+    command:
+      - ttyd
+      - -W
+      - -p
+      - "7681"
+      - -t
+      - "fontSize={{ web_terminal_font_size }}"
+      - -t
+      - 'theme={"background": "#0c1017", "foreground": "#f0f4f8", "cursor": "#ff7300", "selection": "#00a2ff"}'
+      - -t
+      - "titleFixed=Aperture Science Terminal"
+      - ssh
+      - -o
+      - StrictHostKeyChecking=no
+      - -o
+      - UserKnownHostsFile=/dev/null
+      - "{{ web_terminal_ssh_user }}@{{ web_terminal_ssh_host }}"

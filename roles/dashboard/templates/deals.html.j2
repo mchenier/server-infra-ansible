@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal HomeLab — Veille d'Aubaines Marketplace (Gemini AI)</title>
+  <link rel="icon" type="image/png" href="/favicon.png?v=homelab">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <style>
+    :root {
+      --bg: #0c1017;
+      --panel-bg: #141b26;
+      --panel-border: #232f42;
+      --portal-blue: #00a2ff;
+      --portal-blue-glow: rgba(0, 162, 255, 0.4);
+      --portal-blue-bg: rgba(0, 162, 255, 0.08);
+      --portal-orange: #ff7300;
+      --portal-orange-glow: rgba(255, 115, 0, 0.4);
+      --portal-orange-bg: rgba(255, 115, 0, 0.08);
+      --aperture-yellow: #f5a623;
+      --text: #f0f4f8;
+      --text-muted: #8b9bb4;
+      --mono: "SF Mono", "Roboto Mono", Menlo, Consolas, Courier, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "DIN Alternate", "Trebuchet MS", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image: 
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 36px 36px;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 1.25rem 1rem;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    header {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 1.2rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .brand img {
+      height: 44px;
+      width: auto;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+      font-family: var(--mono);
+    }
+
+    .nav-actions {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn-dark {
+      background: #1c2636;
+      color: var(--text);
+      border-color: var(--panel-border);
+    }
+    .btn-dark:hover {
+      background: #233147;
+      border-color: #3b82f6;
+    }
+
+    .btn-blue {
+      background: var(--portal-blue);
+      color: #000;
+    }
+    .btn-blue:hover {
+      background: #38bdf8;
+      box-shadow: 0 0 12px var(--portal-blue-glow);
+    }
+
+    /* Bandeau de Télémétrie et Statut */
+    .status-strip {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 0.85rem 1.15rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+    }
+
+    .status-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .status-item span.label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-family: var(--mono);
+      letter-spacing: 0.5px;
+    }
+
+    .status-item span.val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    /* Panneau de Contrôle du Rayon & Paramètres */
+    .radius-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+    }
+
+    .radius-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .radius-panel-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--portal-blue);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: var(--mono);
+    }
+
+    .radius-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.85rem;
+      align-items: flex-end;
+    }
+    @media (min-width: 1080px) {
+      .radius-controls-grid {
+        grid-template-columns: 1.25fr 0.85fr 1.15fr 1.55fr auto;
+      }
+    }
+
+    .price-range-inputs {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .price-range-inputs .control-input {
+      width: 100%;
+      min-width: 0;
+      padding: 0.55rem 0.6rem;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .control-group label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-family: var(--mono);
+      letter-spacing: 0.5px;
+    }
+
+    .control-input {
+      background: #0d131c;
+      border: 1px solid var(--panel-border);
+      color: #fff;
+      padding: 0.55rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .control-input:focus {
+      border-color: var(--portal-blue);
+    }
+
+    /* Sélecteur de rayon & curseur */
+    .radius-slider-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .radius-slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .radius-value-pill {
+      background: var(--portal-blue-bg);
+      border: 1px solid var(--portal-blue);
+      color: var(--portal-blue);
+      font-size: 0.85rem;
+      font-weight: 800;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      font-family: var(--mono);
+    }
+
+    .radius-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: #232f42;
+      outline: none;
+      margin: 0.4rem 0;
+    }
+    .radius-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--portal-blue);
+      cursor: pointer;
+      box-shadow: 0 0 10px var(--portal-blue-glow);
+    }
+
+    .radius-presets {
+      display: flex;
+      gap: 0.3rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-preset {
+      background: #101622;
+      border: 1px solid var(--panel-border);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-family: var(--mono);
+      padding: 0.2rem 0.44rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .btn-preset:hover, .btn-preset.active {
+      background: var(--portal-blue-bg);
+      border-color: var(--portal-blue);
+      color: var(--portal-blue);
+      font-weight: 700;
+    }
+
+    .btn-preset-instruction {
+      background: rgba(147, 51, 234, 0.08);
+      border: 1px solid rgba(147, 51, 234, 0.25);
+      color: #c084fc;
+      font-size: 0.73rem;
+      font-family: var(--mono);
+      padding: 0.25rem 0.55rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-preset-instruction:hover {
+      background: rgba(147, 51, 234, 0.2);
+      border-color: #a855f7;
+      color: #fff;
+    }
+
+    .radius-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .radius-actions .btn {
+      padding: 0.45rem 0.85rem;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    /* Modal / Tiroir de Gestion Multi-Recherches */
+    .multi-searches-box {
+      display: none;
+      background: #0e141f;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 1rem;
+      margin-top: 0.5rem;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .multi-searches-box.open {
+      display: flex;
+    }
+
+    .searches-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .search-row {
+      display: flex;
+      flex-direction: column;
+      background: #141b26;
+      border: 1px solid var(--panel-border);
+      padding: 0.7rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      gap: 0.45rem;
+    }
+
+    .search-row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .search-row-title {
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .search-row-radius {
+      background: rgba(0, 162, 255, 0.1);
+      border: 1px solid rgba(0, 162, 255, 0.3);
+      color: var(--portal-blue);
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+    }
+
+    .search-row-instruction {
+      font-size: 0.75rem;
+      color: #c084fc;
+      background: rgba(147, 51, 234, 0.08);
+      border: 1px solid rgba(147, 51, 234, 0.2);
+      border-radius: 4px;
+      padding: 0.3rem 0.6rem;
+      font-style: italic;
+    }
+
+    /* NOUVEAU : Barre d'onglets de sélection de recherche */
+    .search-selector-strip {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+    }
+
+    .search-selector-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .search-selector-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--portal-blue);
+      text-transform: uppercase;
+      font-family: var(--mono);
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .search-tabs {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .search-nav-tab {
+      background: #0e141f;
+      border: 1px solid var(--panel-border);
+      color: var(--text-muted);
+      padding: 0.55rem 1.1rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .search-nav-tab:hover {
+      background: #162030;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+
+    .search-nav-tab.active {
+      background: var(--portal-blue-bg);
+      border-color: var(--portal-blue);
+      color: var(--portal-blue);
+      box-shadow: 0 0 12px var(--portal-blue-glow);
+      font-weight: 700;
+    }
+
+    .search-nav-badge {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 0.15rem 0.45rem;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-family: var(--mono);
+    }
+    .search-nav-tab.active .search-nav-badge {
+      background: var(--portal-blue);
+      color: #000;
+      font-weight: 800;
+    }
+
+    .cfg-name-input {
+      background: #0d131c;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #fff;
+      padding: 0.26rem 0.6rem;
+      border-radius: 5px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      font-family: var(--mono);
+      text-transform: none;
+      letter-spacing: 0.2px;
+      width: 210px;
+      max-width: 100%;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .cfg-name-input:focus {
+      border-color: var(--portal-blue);
+      box-shadow: 0 0 8px var(--portal-blue-glow);
+    }
+
+    .search-nav-tab.dragging {
+      opacity: 0.45;
+      border-style: dashed;
+    }
+    .search-nav-tab.drag-over {
+      border-color: var(--aperture-yellow);
+      box-shadow: 0 0 10px rgba(245, 166, 35, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .btn-order {
+      background: #101622;
+      border: 1px solid var(--panel-border);
+      color: var(--text-muted);
+      padding: 0.18rem 0.42rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      cursor: pointer;
+      line-height: 1.1;
+      transition: all 0.15s;
+    }
+    .btn-order:hover:not(:disabled) {
+      border-color: var(--portal-blue);
+      color: var(--portal-blue);
+      background: var(--portal-blue-bg);
+    }
+    .btn-order:disabled {
+      opacity: 0.28;
+      cursor: default;
+    }
+
+    .search-row-name-input {
+      background: #0d131c;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+      padding: 0.22rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      width: 175px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-row-name-input:focus {
+      border-color: var(--portal-blue);
+    }
+
+    /* Notice Cookie */
+    .cookie-alert {
+      background: rgba(245, 166, 35, 0.08);
+      border: 1px solid rgba(245, 166, 35, 0.35);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      display: none;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .cookie-alert.visible {
+      display: flex;
+    }
+
+    /* Barre d'outils et de filtrage */
+    .controls-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.4rem 0;
+    }
+
+    .filter-tabs,
+    .sort-tabs {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .sort-tabs {
+      background: #0e141f;
+      border: 1px solid var(--panel-border);
+      padding: 0.18rem;
+      border-radius: 7px;
+      gap: 0.25rem;
+    }
+
+    .sort-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.32rem 0.68rem;
+      border-radius: 5px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .sort-tab:hover {
+      color: #fff;
+    }
+    .sort-tab.active {
+      background: var(--portal-blue-bg);
+      border-color: var(--portal-blue);
+      color: var(--portal-blue);
+      font-weight: 600;
+    }
+
+    .filter-tab {
+      background: #141b26;
+      border: 1px solid var(--panel-border);
+      color: var(--text-muted);
+      padding: 0.45rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-tab.active, .filter-tab:hover {
+      background: var(--portal-blue-bg);
+      border-color: var(--portal-blue);
+      color: var(--portal-blue);
+      font-weight: 600;
+    }
+
+    .search-input {
+      background: #141b26;
+      border: 1px solid var(--panel-border);
+      color: #fff;
+      padding: 0.45rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      min-width: 250px;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--portal-blue);
+    }
+
+    /* Grille des Cartes */
+    .deals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .deal-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+    }
+    .deal-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--portal-blue);
+      box-shadow: 0 8px 24px rgba(0, 162, 255, 0.15);
+    }
+
+    .deal-img-wrapper {
+      position: relative;
+      width: 100%;
+      height: 210px;
+      background: #090d14;
+      overflow: hidden;
+    }
+
+    .deal-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+    }
+    .deal-card:hover .deal-img {
+      transform: scale(1.03);
+    }
+
+    .badge-score {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 0.3rem 0.65rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+
+    .score-green {
+      background: rgba(16, 185, 129, 0.9);
+      color: #fff;
+      border: 1px solid #10b981;
+    }
+    .score-blue {
+      background: rgba(0, 162, 255, 0.9);
+      color: #fff;
+      border: 1px solid #00a2ff;
+    }
+    .score-yellow {
+      background: rgba(245, 166, 35, 0.9);
+      color: #000;
+      border: 1px solid #f5a623;
+    }
+
+    .badge-price {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(12, 16, 23, 0.85);
+      backdrop-filter: blur(4px);
+      border: 1px solid var(--panel-border);
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 800;
+      padding: 0.3rem 0.75rem;
+      border-radius: 6px;
+      font-family: var(--mono);
+    }
+
+    .deal-content {
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .deal-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      min-height: 2.7rem;
+    }
+
+    .deal-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .deal-search-badge {
+      background: rgba(0, 162, 255, 0.12);
+      border: 1px solid rgba(0, 162, 255, 0.35);
+      color: var(--portal-blue);
+      padding: 0.12rem 0.45rem;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .deal-radius-tag {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #cbd5e1;
+      padding: 0.1rem 0.4rem;
+      border-radius: 3px;
+      font-size: 0.7rem;
+    }
+
+    .deal-instruction-tag {
+      background: rgba(147, 51, 234, 0.12);
+      border: 1px solid rgba(147, 51, 234, 0.35);
+      color: #c084fc;
+      padding: 0.1rem 0.4rem;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      font-family: var(--mono);
+    }
+
+    .deal-seller-strip {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      margin-top: 0.35rem;
+      padding-top: 0.35rem;
+      border-top: 1px dashed rgba(255, 255, 255, 0.08);
+      font-size: 0.75rem;
+    }
+
+    .seller-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.12rem 0.45rem;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      font-family: var(--mono);
+      letter-spacing: 0.02em;
+    }
+
+    .seller-trusted {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+    }
+
+    .seller-neutral {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #38bdf8;
+    }
+
+    .seller-warning {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #f87171;
+    }
+
+    .deal-seller-name {
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+    }
+
+    .deal-seller-name b {
+      color: var(--text-main);
+    }
+
+    .seller-rating {
+      color: #fbbf24;
+      font-weight: 600;
+      margin-left: 0.2rem;
+    }
+
+    .gemini-analysis {
+      background: rgba(0, 162, 255, 0.04);
+      border: 1px solid rgba(0, 162, 255, 0.15);
+      border-radius: 6px;
+      padding: 0.8rem;
+      font-size: 0.8rem;
+      color: #d1d5db;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .gemini-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      color: var(--portal-blue);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-family: var(--mono);
+    }
+
+    .gemini-specs {
+      font-weight: 600;
+      color: #f3f4f6;
+    }
+
+    .gemini-comparison {
+      color: var(--aperture-yellow);
+      font-size: 0.76rem;
+      font-family: var(--mono);
+    }
+
+    .gemini-highlights {
+      list-style-type: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin-top: 0.2rem;
+    }
+
+    .gemini-highlights li {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: flex-start;
+      gap: 0.35rem;
+    }
+
+    .gemini-highlights li::before {
+      content: "•";
+      color: var(--portal-blue);
+      font-weight: bold;
+    }
+
+    .card-actions {
+      margin-top: auto;
+      padding-top: 0.5rem;
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .btn-marketplace {
+      flex: 1;
+      background: #1877f2;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.6rem;
+      font-size: 0.85rem;
+      border-radius: 6px;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn-marketplace:hover {
+      background: #166fe5;
+      box-shadow: 0 0 12px rgba(24, 119, 242, 0.4);
+    }
+
+    .btn-delete-card {
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #ef4444;
+      padding: 0.6rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-family: var(--mono);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .btn-delete-card:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: #ef4444;
+      color: #ff8080;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .btn-delete-float {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(12, 16, 23, 0.85);
+      backdrop-filter: blur(4px);
+      border: 1px solid var(--panel-border);
+      color: var(--text-muted);
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.85rem;
+      line-height: 1;
+      transition: all 0.2s ease;
+      z-index: 5;
+    }
+    .btn-delete-float:hover {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: #ef4444;
+      color: #ef4444;
+      transform: scale(1.08);
+    }
+
+    /* Modal / Instructions Cookie */
+    .instruction-box {
+      background: #101622;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 0.9rem;
+      margin-top: 0.6rem;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+    .instruction-box code {
+      background: #000;
+      color: var(--portal-blue);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-family: var(--mono);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .deals-grid {
+        grid-template-columns: 1fr;
+      }
+      .controls-strip {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .search-input {
+        width: 100%;
+      }
+      .radius-controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    
+    <!-- En-tête de la Page -->
+    <header>
+      <div class="brand">
+        <a href="/"><img src="/portal_logo.png" alt="Portal Logo"></a>
+        <div>
+          <h1>Aperture Deal Radar // Veille & Recherches Multiples</h1>
+          <p>Facebook Marketplace • Veille Ciblée par Onglets • Évalué sur mesure par Google Gemini AI</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button class="btn btn-dark" onclick="fetchDeals(true)" id="btnRefresh">
+          🔄 Actualiser
+        </button>
+        <a href="/" class="btn btn-blue">
+          ← Dashboard Principal
+        </a>
+      </div>
+    </header>
+
+    <!-- Bandeau de Statut et Métriques -->
+    <section class="status-strip">
+      <div class="status-item">
+        <span class="label">Recherche Active</span>
+        <span class="val" id="valQuery">💻 Toutes</span>
+      </div>
+      <div class="status-item">
+        <span class="label">Rayon Géographique</span>
+        <span class="val" id="valRadius" style="color: var(--portal-blue);">🎯 40 km</span>
+      </div>
+      <div class="status-item">
+        <span class="label">Région Ciblée</span>
+        <span class="val" id="valCity">📍 Québec, QC</span>
+      </div>
+      <div class="status-item">
+        <span class="label">Statut du Bot Docker</span>
+        <span class="val" id="valBotStatus">
+          <span style="color: #10b981;">● EN SURVEILLANCE</span>
+        </span>
+      </div>
+      <div class="status-item">
+        <span class="label">Pépites Retenues (Score 7+)</span>
+        <span class="val" id="valGoodDeals" style="color: var(--portal-blue);">0 trouvée(s)</span>
+      </div>
+      <div class="status-item">
+        <span class="label">Dernière Vérification</span>
+        <span class="val" id="valLastUpdated" style="font-size: 0.85rem; font-family: var(--mono); font-weight: normal; color: var(--text-muted);">
+          --:--
+        </span>
+      </div>
+    </section>
+
+    <!-- BARRE D'ONGLETS DE SÉLECTION DE LA RECHERCHE -->
+    <section class="search-selector-strip">
+      <div class="search-selector-header">
+        <span class="search-selector-title">
+          <span>📁 Sélectionner la Recherche à Consulter</span>
+        </span>
+        <span id="activeSearchSummary" style="font-size: 0.76rem; color: var(--text-muted); font-family: var(--mono);">
+          Chargement des recherches...
+        </span>
+      </div>
+      <div class="search-tabs" id="searchTabsNav">
+        <!-- Rempli dynamiquement en JS avec les recherches de l'utilisateur -->
+      </div>
+    </section>
+
+    <!-- Panneau de Contrôle Interactif de la Recherche et Consignes Gemini -->
+    <section class="radius-panel">
+      <div class="radius-panel-header">
+        <div class="radius-panel-title">
+          <span>⚙️ Recherche :</span>
+          <input type="text" class="cfg-name-input" id="cfgName" placeholder="Nom de la recherche" title="Nom affiché dans les onglets et les badges" onkeydown="if(event.key==='Enter'){event.preventDefault();saveCurrentSearchSettings();}">
+        </div>
+        <button class="btn btn-dark" style="font-size: 0.75rem; padding: 0.35rem 0.75rem;" onclick="toggleMultiSearch()">
+          ➕ Ajouter / Gérer les Recherches (<span id="multiCountBadge">1</span>)
+        </button>
+      </div>
+
+      <!-- Réglage Rapide du Rayon et de la recherche active -->
+      <div class="radius-controls-grid">
+        
+        <div class="control-group">
+          <label>Mot-clé de Recherche</label>
+          <input type="text" class="control-input" id="cfgQuery" value="laptop" placeholder="laptop, carte graphique, macbook...">
+        </div>
+
+        <div class="control-group">
+          <label>Ville / Région</label>
+          <input type="text" class="control-input" id="cfgCity" value="quebec" placeholder="quebec, levis, montreal...">
+        </div>
+
+        <div class="control-group">
+          <label>Montant ($ Min / Max)</label>
+          <div class="price-range-inputs">
+            <input type="number" class="control-input" id="cfgMinPrice" placeholder="Min $" min="0" step="25">
+            <span style="color: var(--text-muted); font-size: 0.8rem;">–</span>
+            <input type="number" class="control-input" id="cfgMaxPrice" placeholder="Max $" min="0" step="25">
+          </div>
+        </div>
+
+        <div class="control-group radius-slider-box">
+          <div class="radius-slider-header">
+            <label>Rayon Autour de la Ville</label>
+            <span class="radius-value-pill" id="radiusLabel">40 km</span>
+          </div>
+          <input type="range" class="radius-slider" id="radiusSlider" min="5" max="150" step="5" value="40" oninput="onRadiusSliderChange(this.value)">
+          <div class="radius-presets">
+            <button type="button" class="btn-preset" onclick="setRadiusPreset(10)">10 km</button>
+            <button type="button" class="btn-preset" onclick="setRadiusPreset(25)">25 km</button>
+            <button type="button" class="btn-preset active" onclick="setRadiusPreset(40)">40 km</button>
+            <button type="button" class="btn-preset" onclick="setRadiusPreset(60)">60 km</button>
+            <button type="button" class="btn-preset" onclick="setRadiusPreset(100)">100 km</button>
+          </div>
+        </div>
+
+        <div class="radius-actions">
+          <button class="btn btn-blue" id="btnSaveRadius" onclick="saveCurrentSearchSettings()">
+            💾 Enregistrer
+          </button>
+          <button class="btn btn-dark" id="btnForceScan" onclick="triggerImmediateScan()" title="Force le bot à exécuter un cycle de scan immédiatement">
+            ⚡ Scanner
+          </button>
+        </div>
+
+        <!-- Champ de Consignes Spécifiques Gemini pour cette Recherche -->
+        <div class="control-group" style="grid-column: 1 / -1; margin-top: 0.2rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <label style="color: #c084fc; display: flex; align-items: center; gap: 0.4rem;">
+              <span>🧠 Consignes Spécifiques pour l'IA (Exigences, VRAM/Specs, budget, exclusions)</span>
+            </label>
+            <span style="font-size: 0.7rem; color: var(--text-muted); font-family: var(--mono);">Injecté dans l'invite d'évaluation IA</span>
+          </div>
+          <textarea class="control-input" id="cfgInstruction" rows="2" style="resize: vertical; min-height: 48px; line-height: 1.45; border-color: rgba(147, 51, 234, 0.3);" placeholder="Ex: On cherche seulement les cartes graphiques avec plus de 16 Go de VRAM qui représentent un excellent deal..."></textarea>
+          
+          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.2rem;">
+            <span style="font-size: 0.7rem; color: var(--text-muted); display: flex; align-items: center; margin-right: 0.2rem;">💡 Suggestions :</span>
+            <button type="button" class="btn-preset-instruction" onclick="setInstructionText('Produit complet de haute qualité. Exclure formellement tout accessoire seul, pièce détachée, support, housse ou boîte vide sans le produit principal.')">📦 Produit complet (sans accessoires)</button>
+            <button type="button" class="btn-preset-instruction" onclick="setInstructionText('Recherche un article en excellent état ou neuf, idéalement avec facture d\\'origine ou encore sous garantie constructeur.')">✨ État neuf / avec facture</button>
+            <button type="button" class="btn-preset-instruction" onclick="setInstructionText('Recherche une excellente aubaine petit budget. Doit être 100% fonctionnel et prêt à l\\'emploi sans réparation requise.')">💰 Petit budget fonctionnel</button>
+            <button type="button" class="btn-preset-instruction" onclick="setInstructionText('Article haut de gamme ou récent uniquement. Rejeter les générations obsolètes ou les modèles d\\'entrée de gamme.')">⭐ Haut de gamme récent</button>
+            <button type="button" class="btn-preset-instruction" style="color: var(--text-muted); border-color: var(--panel-border);" onclick="setInstructionText('')">✕ Vider</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Tiroir de Gestion Multi-Recherches -->
+      <div class="multi-searches-box" id="multiSearchesDrawer">
+        <div style="font-size: 0.78rem; color: var(--text-muted); font-family: var(--mono); text-transform: uppercase;">
+          Toutes les recherches surveillées en tâche de fond :
+        </div>
+
+        <div class="searches-list" id="searchesList">
+          <!-- Injecté dynamiquement -->
+        </div>
+
+        <!-- Formulaire d'Ajout d'une Recherche -->
+        <div style="display: flex; flex-direction: column; gap: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed var(--panel-border);">
+          <div style="font-size: 0.78rem; font-weight: 700; color: var(--portal-blue);">➕ Ajouter une nouvelle recherche de veille :</div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: flex-end;">
+            <div class="control-group" style="flex: 1; min-width: 140px;">
+              <label style="font-size: 0.68rem;">Nom / Label de la Recherche</label>
+              <input type="text" class="control-input" id="newSearchName" placeholder="Ex: Carte graphique AI">
+            </div>
+            <div class="control-group" style="flex: 1; min-width: 140px;">
+              <label style="font-size: 0.68rem;">Mot-clé Marketplace</label>
+              <input type="text" class="control-input" id="newSearchQuery" placeholder="Ex: carte graphique">
+            </div>
+            <div class="control-group" style="width: 85px;">
+              <label style="font-size: 0.68rem;">Rayon (km)</label>
+              <input type="number" class="control-input" id="newSearchRadius" value="30" min="5" max="250">
+            </div>
+            <div class="control-group" style="width: 150px;">
+              <label style="font-size: 0.68rem;">Prix Min / Max ($)</label>
+              <div class="price-range-inputs">
+                <input type="number" class="control-input" id="newSearchMinPrice" placeholder="Min" min="0" step="25" style="padding: 0.5rem 0.45rem; font-size: 0.8rem;">
+                <input type="number" class="control-input" id="newSearchMaxPrice" placeholder="Max" min="0" step="25" style="padding: 0.5rem 0.45rem; font-size: 0.8rem;">
+              </div>
+            </div>
+            <button class="btn btn-dark" style="border-color: var(--portal-blue); color: var(--portal-blue); height: 38px;" onclick="addSearchProfile()">
+              ➕ Créer cette Recherche
+            </button>
+          </div>
+          <div class="control-group">
+            <label style="font-size: 0.68rem; color: #c084fc;">Consigne IA pour cette recherche spécifique</label>
+            <input type="text" class="control-input" id="newSearchInstruction" placeholder="Ex: Seulement les cartes avec plus de 16 Go de VRAM pour calculs IA...">
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Alerte Session Facebook si absente -->
+    <div class="cookie-alert" id="cookieAlert">
+      <span style="font-size: 1.6rem;">🔑</span>
+      <div style="flex: 1;">
+        <h3 style="color: var(--aperture-yellow); font-size: 0.95rem; margin-bottom: 0.3rem;">
+          Session Facebook requise pour scanner en direct
+        </h3>
+        <p style="font-size: 0.8rem; color: #cbd5e1;">
+          Facebook bloque les requêtes anonymes. Pour que le bot puisse scanner automatiquement toutes les 10 minutes avec votre rayon personnalisé :
+        </p>
+        <div class="instruction-box">
+          1. Connectez-vous à Facebook sur votre ordinateur dans Chrome ou Firefox.<br>
+          2. Utilisez l'extension <b>Cookie-Editor</b> pour exporter vos cookies au format JSON.<br>
+          3. Déposez simplement le fichier sous : <code>/home/martin/portal_data/marketplace_bot/cookies.json</code>.<br>
+          Le bot détectera automatiquement le fichier et commencera à scanner Marketplace selon le rayon défini !
+        </div>
+      </div>
+    </div>
+
+    <!-- Contrôles et Filtres de qualité -->
+    <section class="controls-strip">
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-filter="all" onclick="setFilter('all')">Tous les Résultats (<span id="countAll">0</span>)</button>
+        <button class="filter-tab" data-filter="gem" onclick="setFilter('gem')">⭐ Pépites Score 8+ (<span id="countGem">0</span>)</button>
+        <button class="filter-tab" data-filter="good" onclick="setFilter('good')">👍 Bonnes Affaires 7+ (<span id="countGood">0</span>)</button>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+        <div class="sort-tabs" title="Ordre de tri des résultats">
+          <button type="button" class="sort-tab active" data-sort="score" onclick="setSort('score')">⭐ Score</button>
+          <button type="button" class="sort-tab" data-sort="date_desc" onclick="setSort('date_desc')">🕒 Plus récentes</button>
+        </div>
+        <input type="text" class="search-input" id="searchFilter" placeholder="Filtrer par texte (marque, modèle, OLED, RTX...)" oninput="renderDeals()">
+      </div>
+    </section>
+
+    <!-- Grille des Deals -->
+    <main class="deals-grid" id="dealsGrid">
+      <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 1rem; color: var(--text-muted);">
+        Chargement des annonces en cours...
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    let dealsData = [];
+    let currentFilter = 'all';
+    let currentSort = 'score';
+    let currentSearchFilter = null;
+    let currentConfig = null;
+
+    function onRadiusSliderChange(val) {
+      document.getElementById('radiusLabel').textContent = val + ' km';
+      document.querySelectorAll('.btn-preset').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent.trim() === (val + ' km'));
+      });
+    }
+
+    function setRadiusPreset(val) {
+      document.getElementById('radiusSlider').value = val;
+      onRadiusSliderChange(val);
+    }
+
+    function setInstructionText(txt) {
+      document.getElementById('cfgInstruction').value = txt;
+    }
+
+    function toggleMultiSearch() {
+      const drawer = document.getElementById('multiSearchesDrawer');
+      drawer.classList.toggle('open');
+    }
+
+    // Sélection d'un onglet de recherche spécifique
+    function selectSearchFilter(searchId) {
+      const searches = (currentConfig && currentConfig.searches) ? currentConfig.searches : [];
+      const target = searches.find(s => s.id === searchId) || searches[0];
+
+      if (!target) {
+        currentSearchFilter = null;
+        document.getElementById('activeSearchSummary').textContent = 'Aucune recherche configurée';
+        updateCounts();
+        renderDeals();
+        return;
+      }
+
+      currentSearchFilter = target.id;
+
+      // Mettre à jour l'état visuel des onglets
+      document.querySelectorAll('.search-nav-tab').forEach(t => {
+        t.classList.toggle('active', t.getAttribute('data-search-id') === currentSearchFilter);
+      });
+
+      const summaryEl = document.getElementById('activeSearchSummary');
+
+      const priceStr = formatPriceRangeText(target);
+      const priceText = priceStr ? ` • 💵 ${priceStr}` : '';
+      const instText = target.instruction ? ` • 🧠 "${target.instruction}"` : '';
+      summaryEl.textContent = `🎯 Rayon: ${target.radius_km || 40} km • 📍 ${target.city || 'Québec'}${priceText}${instText}`;
+      loadSearchIntoForm(target);
+
+      updateCounts();
+      renderDeals();
+    }
+
+    function escHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatPriceRangeText(s) {
+      const min = (s && s.min_price !== undefined && s.min_price !== null && s.min_price !== '') ? s.min_price : null;
+      const max = (s && s.max_price !== undefined && s.max_price !== null && s.max_price !== '') ? s.max_price : null;
+      if (min !== null && max !== null) return `${min} $–${max} $`;
+      if (min !== null) return `≥ ${min} $`;
+      if (max !== null) return `≤ ${max} $`;
+      return '';
+    }
+
+    function parseOptionalPriceInput(id) {
+      const raw = document.getElementById(id).value.trim();
+      if (raw === '') return null;
+      const parsed = parseInt(raw, 10);
+      return (!isNaN(parsed) && parsed >= 0) ? parsed : null;
+    }
+
+    function getSearchIcon(name, query) {
+      const str = ((name || '') + ' ' + (query || '')).toLowerCase();
+      if (str.includes('laptop') || str.includes('ordinateur') || str.includes('macbook') || str.includes('portable')) return '💻';
+      if (str.includes('carte') || str.includes('gpu') || str.includes('jeu') || str.includes('gaming') || str.includes('console')) return '🎮';
+      if (str.includes('auto') || str.includes('voiture') || str.includes('char') || str.includes('moto')) return '🚗';
+      if (str.includes('vélo') || str.includes('velo') || str.includes('bike')) return '🚲';
+      if (str.includes('photo') || str.includes('camera') || str.includes('caméra')) return '📷';
+      if (str.includes('montre') || str.includes('watch')) return '⌚';
+      if (str.includes('outil') || str.includes('scie') || str.includes('perceuse')) return '🛠️';
+      if (str.includes('audio') || str.includes('casque') || str.includes('son') || str.includes('enceinte')) return '🎧';
+      if (str.includes('drone')) return '🛸';
+      if (str.includes('meuble') || str.includes('table') || str.includes('chaise')) return '🪑';
+      return '🔍';
+    }
+
+    function loadSearchIntoForm(s) {
+      const nameEl = document.getElementById('cfgName');
+      if (nameEl) nameEl.value = s.name || s.query || '';
+      document.getElementById('cfgQuery').value = s.query || '';
+      document.getElementById('cfgCity').value = s.city || 'quebec';
+      document.getElementById('cfgMinPrice').value = (s.min_price !== undefined && s.min_price !== null) ? s.min_price : '';
+      document.getElementById('cfgMaxPrice').value = (s.max_price !== undefined && s.max_price !== null) ? s.max_price : '';
+      document.getElementById('cfgInstruction').value = s.instruction || '';
+      const r = s.radius_km || 40;
+      setRadiusPreset(r);
+      document.getElementById('valRadius').textContent = '🎯 ' + r + ' km';
+      document.getElementById('valQuery').textContent = (s.query ? '🔍 ' + s.query.toUpperCase() : '🔍 RECHERCHE');
+      document.getElementById('valCity').textContent = '📍 ' + (s.city ? s.city.charAt(0).toUpperCase() + s.city.slice(1) : 'Québec');
+    }
+
+    async function fetchConfig() {
+      try {
+        const res = await fetch('/api/deals/config');
+        if (!res.ok) return;
+        currentConfig = await res.json();
+
+        const searches = currentConfig.searches || [];
+        if (searches.length > 0 && (!currentSearchFilter || !searches.some(s => s.id === currentSearchFilter))) {
+          currentSearchFilter = searches[0].id;
+        }
+
+        renderSearchTabs();
+        updateMultiSearchList();
+
+        if (currentSearchFilter) {
+          selectSearchFilter(currentSearchFilter);
+        }
+      } catch (e) {
+        console.warn('API /api/deals/config inaccessible, utilisation des données locales:', e);
+      }
+    }
+
+    let draggedSearchId = null;
+
+    function onSearchTabDragStart(e, searchId) {
+      draggedSearchId = searchId;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', searchId);
+      if (e.currentTarget) e.currentTarget.classList.add('dragging');
+    }
+
+    function onSearchTabDragOver(e) {
+      if (!draggedSearchId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if (e.currentTarget && e.currentTarget.getAttribute('data-search-id') !== draggedSearchId) {
+        e.currentTarget.classList.add('drag-over');
+      }
+    }
+
+    function onSearchTabDragLeave(e) {
+      if (e.currentTarget) e.currentTarget.classList.remove('drag-over');
+    }
+
+    async function onSearchTabDrop(e, targetSearchId) {
+      e.preventDefault();
+      if (e.currentTarget) e.currentTarget.classList.remove('drag-over');
+      const sourceId = draggedSearchId || e.dataTransfer.getData('text/plain');
+      draggedSearchId = null;
+      if (!sourceId || sourceId === targetSearchId) return;
+      await reorderSearchByIds(sourceId, targetSearchId);
+    }
+
+    function onSearchTabDragEnd(e) {
+      draggedSearchId = null;
+      document.querySelectorAll('.search-nav-tab').forEach(t => {
+        t.classList.remove('dragging', 'drag-over');
+      });
+    }
+
+    async function reorderSearchByIds(sourceId, targetId) {
+      if (!currentConfig || !Array.isArray(currentConfig.searches)) return;
+      const searches = currentConfig.searches;
+      const fromIdx = searches.findIndex(s => s.id === sourceId);
+      const toIdx = searches.findIndex(s => s.id === targetId);
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+      const [moved] = searches.splice(fromIdx, 1);
+      searches.splice(toIdx, 0, moved);
+      renderSearchTabs();
+      updateMultiSearchList();
+      await saveConfigRaw(currentConfig, true);
+    }
+
+    function renderSearchTabs() {
+      const container = document.getElementById('searchTabsNav');
+      if (!container || !currentConfig || !currentConfig.searches) return;
+
+      const searches = currentConfig.searches;
+      if (searches.length > 0 && (!currentSearchFilter || !searches.some(s => s.id === currentSearchFilter))) {
+        currentSearchFilter = searches[0].id;
+      }
+
+      // Calcul des comptes pour chaque recherche
+      const counts = {};
+      searches.forEach(s => {
+        counts[s.id] = dealsData.filter(d =>
+          d.search_id
+            ? d.search_id === s.id
+            : ((d.search_name && d.search_name.toLowerCase() === (s.name || '').toLowerCase()) ||
+               (d.search_query && d.search_query.toLowerCase() === (s.query || '').toLowerCase()))
+        ).length;
+      });
+
+      let html = '';
+
+      searches.forEach(s => {
+        const isAct = (currentSearchFilter === s.id);
+        const count = counts[s.id] || 0;
+        const icon = getSearchIcon(s.name, s.query);
+        const safeId = escHtml(s.id);
+        const safeName = escHtml(s.name || s.query);
+        html += `
+          <button class="search-nav-tab ${isAct ? 'active' : ''}" data-search-id="${safeId}" draggable="true" title="Cliquer pour filtrer • Glisser-déposer pour réordonner" onclick="selectSearchFilter('${safeId}')" ondragstart="onSearchTabDragStart(event, '${safeId}')" ondragover="onSearchTabDragOver(event)" ondragleave="onSearchTabDragLeave(event)" ondrop="onSearchTabDrop(event, '${safeId}')" ondragend="onSearchTabDragEnd(event)">
+            ${icon} ${safeName} <span class="search-nav-badge">${count}</span>
+          </button>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function updateMultiSearchList() {
+      if (!currentConfig || !currentConfig.searches) return;
+      const listEl = document.getElementById('searchesList');
+      const badge = document.getElementById('multiCountBadge');
+      const total = currentConfig.searches.length;
+      badge.textContent = total;
+
+      listEl.innerHTML = currentConfig.searches.map((s, idx) => {
+        const priceStr = formatPriceRangeText(s);
+        const safeName = escHtml(s.name || s.query);
+        const safeQuery = escHtml(s.query);
+        const safeCity = escHtml(s.city);
+        const safeInst = escHtml(s.instruction);
+        return `
+        <div class="search-row">
+          <div class="search-row-top">
+            <div class="search-row-title">
+              <div style="display: inline-flex; gap: 0.2rem; margin-right: 0.25rem;">
+                <button class="btn-order" title="Monter" ${idx === 0 ? 'disabled' : ''} onclick="moveSearchProfile(${idx}, -1)">▲</button>
+                <button class="btn-order" title="Descendre" ${idx === total - 1 ? 'disabled' : ''} onclick="moveSearchProfile(${idx}, 1)">▼</button>
+              </div>
+              <span>${getSearchIcon(s.name, s.query)}</span>
+              <input type="text" class="search-row-name-input" value="${safeName}" title="Renommer cette recherche" onchange="renameSearchProfile(${idx}, this.value)" onkeydown="if(event.key==='Enter'){this.blur();}">
+              <span style="color: var(--text-muted); font-size: 0.75rem;">(mot-clé: <b>${safeQuery}</b> • ${safeCity})</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+              ${priceStr ? `<span class="search-row-radius" style="border-color: rgba(16, 185, 129, 0.35); color: #34d399; background: rgba(16, 185, 129, 0.08);">💵 ${priceStr}</span>` : ''}
+              <span class="search-row-radius">🎯 Rayon: ${s.radius_km || 40} km</span>
+              <label style="font-size: 0.75rem; color: var(--text-muted); cursor: pointer;">
+                <input type="checkbox" ${s.enabled !== false ? 'checked' : ''} onchange="toggleSearchEnabled(${idx}, this.checked)"> Actif
+              </label>
+              ${total > 1 ? `
+                <button class="btn btn-dark" style="padding: 0.2rem 0.5rem; font-size: 0.7rem; color: #ef4444;" onclick="deleteSearchProfile(${idx})">✕</button>
+              ` : ''}
+            </div>
+          </div>
+          ${s.instruction ? `
+            <div class="search-row-instruction">🧠 Consigne IA : "${safeInst}"</div>
+          ` : ''}
+        </div>
+      `;
+      }).join('');
+    }
+
+    async function saveCurrentSearchSettings() {
+      const btn = document.getElementById('btnSaveRadius');
+      const nameInput = document.getElementById('cfgName');
+      const query = document.getElementById('cfgQuery').value.trim();
+      const name = (nameInput ? nameInput.value.trim() : '') || query.toUpperCase();
+      const city = document.getElementById('cfgCity').value.trim() || 'quebec';
+      const radius = parseInt(document.getElementById('radiusSlider').value, 10) || 40;
+      const instruction = document.getElementById('cfgInstruction').value.trim();
+      let minPrice = parseOptionalPriceInput('cfgMinPrice');
+      let maxPrice = parseOptionalPriceInput('cfgMaxPrice');
+      if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+        [minPrice, maxPrice] = [maxPrice, minPrice];
+      }
+
+      if (!query) {
+        alert('Veuillez entrer un mot-clé de recherche.');
+        return;
+      }
+
+      btn.textContent = 'Enregistrement...';
+
+      let searches = (currentConfig && currentConfig.searches) ? currentConfig.searches : [];
+      let targetSearch = null;
+
+      if (currentSearchFilter) {
+        targetSearch = searches.find(s => s.id === currentSearchFilter);
+      }
+      if (!targetSearch && searches.length > 0) {
+        targetSearch = searches[0];
+      }
+
+      const onlyNameChanged = Boolean(
+        targetSearch &&
+        targetSearch.query === query &&
+        (targetSearch.city || 'quebec') === city &&
+        (targetSearch.radius_km || 40) === radius &&
+        ((targetSearch.min_price ?? null) === minPrice) &&
+        ((targetSearch.max_price ?? null) === maxPrice) &&
+        (targetSearch.instruction || '') === instruction
+      );
+
+      if (targetSearch) {
+        targetSearch.name = name;
+        targetSearch.query = query;
+        targetSearch.city = city;
+        targetSearch.radius_km = radius;
+        targetSearch.min_price = minPrice;
+        targetSearch.max_price = maxPrice;
+        targetSearch.instruction = instruction;
+      } else {
+        searches.push({ id: 'search_1', name: name, query: query, city: city, radius_km: radius, min_price: minPrice, max_price: maxPrice, instruction: instruction, enabled: true });
+      }
+
+      try {
+        const res = await fetch('/api/deals/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ searches: searches, search_id: (targetSearch ? targetSearch.id : 'search_1'), name: name, radius_km: radius, query: query, city: city, min_price: minPrice, max_price: maxPrice, instruction: instruction, skip_scan: onlyNameChanged })
+        });
+        if (res.ok) {
+          currentConfig = (await res.json()).config;
+          document.getElementById('valRadius').textContent = '🎯 ' + radius + ' km';
+          btn.textContent = '✓ Enregistrée !';
+          renderSearchTabs();
+          updateMultiSearchList();
+          selectSearchFilter(currentSearchFilter);
+          setTimeout(() => { btn.textContent = '💾 Enregistrer'; }, 2000);
+          fetchDeals(true);
+        } else {
+          throw new Error('Erreur API');
+        }
+      } catch (e) {
+        alert('Erreur lors de la sauvegarde. Vérifiez les logs du bot.');
+        btn.textContent = '💾 Enregistrer';
+      }
+    }
+
+    async function triggerImmediateScan() {
+      const btn = document.getElementById('btnForceScan');
+      btn.textContent = 'Lancement...';
+      try {
+        const res = await fetch('/api/deals/scan', { method: 'POST' });
+        if (res.ok) {
+          btn.textContent = '⚡ Scan en cours !';
+          setTimeout(() => { btn.textContent = '⚡ Scanner'; }, 3000);
+          fetchDeals();
+        }
+      } catch (e) {
+        console.warn('Erreur scan:', e);
+        btn.textContent = '⚡ Scanner';
+      }
+    }
+
+    async function toggleSearchEnabled(idx, enabled) {
+      if (!currentConfig || !currentConfig.searches) return;
+      currentConfig.searches[idx].enabled = enabled;
+      await saveConfigRaw(currentConfig);
+    }
+
+    async function moveSearchProfile(idx, delta) {
+      if (!currentConfig || !Array.isArray(currentConfig.searches)) return;
+      const newIdx = idx + delta;
+      if (newIdx < 0 || newIdx >= currentConfig.searches.length) return;
+      const [moved] = currentConfig.searches.splice(idx, 1);
+      currentConfig.searches.splice(newIdx, 0, moved);
+      renderSearchTabs();
+      updateMultiSearchList();
+      await saveConfigRaw(currentConfig, true);
+    }
+
+    async function renameSearchProfile(idx, rawName) {
+      if (!currentConfig || !Array.isArray(currentConfig.searches) || !currentConfig.searches[idx]) return;
+      const s = currentConfig.searches[idx];
+      const cleaned = (rawName || '').trim() || s.query || 'Recherche';
+      if (s.name === cleaned) {
+        updateMultiSearchList();
+        return;
+      }
+      s.name = cleaned;
+      renderSearchTabs();
+      updateMultiSearchList();
+      if (currentSearchFilter === s.id) {
+        const nameEl = document.getElementById('cfgName');
+        if (nameEl) nameEl.value = cleaned;
+      }
+      await saveConfigRaw(currentConfig, true);
+    }
+
+    async function deleteSearchProfile(idx) {
+      if (!currentConfig || !currentConfig.searches) return;
+      if (confirm('Supprimer cette recherche de la surveillance ?')) {
+        const deletedId = currentConfig.searches[idx].id;
+        currentConfig.searches.splice(idx, 1);
+        if (currentSearchFilter === deletedId) {
+          currentSearchFilter = currentConfig.searches.length > 0 ? currentConfig.searches[0].id : null;
+        }
+        await saveConfigRaw(currentConfig);
+        if (currentSearchFilter) {
+          selectSearchFilter(currentSearchFilter);
+        }
+      }
+    }
+
+    async function addSearchProfile() {
+      const name = document.getElementById('newSearchName').value.trim();
+      const query = document.getElementById('newSearchQuery').value.trim();
+      const radius = parseInt(document.getElementById('newSearchRadius').value, 10) || 30;
+      const instruction = document.getElementById('newSearchInstruction').value.trim();
+      const city = document.getElementById('cfgCity').value.trim() || 'quebec';
+      let minPrice = parseOptionalPriceInput('newSearchMinPrice');
+      let maxPrice = parseOptionalPriceInput('newSearchMaxPrice');
+      if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) {
+        [minPrice, maxPrice] = [maxPrice, minPrice];
+      }
+
+      if (!query) {
+        alert('Veuillez entrer un mot-clé de recherche.');
+        return;
+      }
+
+      if (!currentConfig) currentConfig = { searches: [] };
+      if (!currentConfig.searches) currentConfig.searches = [];
+
+      const newId = 'search_' + Date.now();
+      currentConfig.searches.push({
+        id: newId,
+        name: name || query.toUpperCase(),
+        query: query,
+        city: city,
+        radius_km: radius,
+        min_price: minPrice,
+        max_price: maxPrice,
+        instruction: instruction,
+        enabled: true
+      });
+
+      document.getElementById('newSearchName').value = '';
+      document.getElementById('newSearchQuery').value = '';
+      document.getElementById('newSearchInstruction').value = '';
+      document.getElementById('newSearchMinPrice').value = '';
+      document.getElementById('newSearchMaxPrice').value = '';
+
+      currentSearchFilter = newId;
+      await saveConfigRaw(currentConfig);
+    }
+
+    async function saveConfigRaw(cfg, skipScan = false) {
+      try {
+        const payload = skipScan ? { ...cfg, skip_scan: true } : cfg;
+        const res = await fetch('/api/deals/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          currentConfig = (await res.json()).config;
+          renderSearchTabs();
+          updateMultiSearchList();
+          if (currentSearchFilter && currentConfig.searches && currentConfig.searches.some(s => s.id === currentSearchFilter)) {
+            selectSearchFilter(currentSearchFilter);
+          }
+          fetchDeals(true);
+        }
+      } catch (e) {
+        alert('Erreur enregistrement de la configuration.');
+      }
+    }
+
+    async function fetchDeals(manual = false) {
+      const btn = document.getElementById('btnRefresh');
+      if (manual && btn) btn.textContent = 'Chargement...';
+
+      try {
+        const res = await fetch('/deals.json?t=' + Date.now());
+        if (!res.ok) throw new Error('deals.json non trouvé');
+        const data = await res.json();
+
+        document.getElementById('valLastUpdated').textContent = data.updated_at || 'À l\'instant';
+
+        const statusEl = document.getElementById('valBotStatus');
+        const alertEl = document.getElementById('cookieAlert');
+
+        if (data.bot_status === 'need_cookies') {
+          statusEl.innerHTML = '<span style="color: var(--aperture-yellow);">⚠️ EN ATTENTE DE COOKIES</span>';
+          if (alertEl) alertEl.classList.add('visible');
+        } else if (data.bot_status === 'scanning') {
+          statusEl.innerHTML = '<span style="color: var(--portal-blue);">🔄 SCAN EN COURS...</span>';
+          if (alertEl) alertEl.classList.remove('visible');
+        } else {
+          let retryBadge = '';
+          if (data.pending_retries_count && data.pending_retries_count > 0) {
+            retryBadge = ` <span style="font-size: 0.72rem; color: var(--aperture-yellow); font-family: var(--mono); font-weight: normal;">[🔄 ${data.pending_retries_count} en réessai]</span>`;
+          }
+          statusEl.innerHTML = '<span style="color: #10b981;">● SURVEILLANCE ACTIVE</span>' + retryBadge;
+          if (alertEl) alertEl.classList.remove('visible');
+        }
+
+        dealsData = data.deals || [];
+        if ((!currentConfig || !currentConfig.searches || currentConfig.searches.length === 0) && Array.isArray(data.searches) && data.searches.length > 0) {
+          currentConfig = { searches: data.searches };
+        }
+        const availSearches = (currentConfig && currentConfig.searches) ? currentConfig.searches : [];
+        if (availSearches.length > 0 && (!currentSearchFilter || !availSearches.some(s => s.id === currentSearchFilter))) {
+          renderSearchTabs();
+          selectSearchFilter(availSearches[0].id);
+        } else {
+          renderSearchTabs();
+          updateCounts();
+          renderDeals();
+        }
+
+      } catch (e) {
+        console.warn('Erreur chargement deals:', e);
+      } finally {
+        if (manual && btn) {
+          btn.textContent = '✓ Actualisé !';
+          setTimeout(() => { btn.textContent = '🔄 Actualiser'; }, 1500);
+        }
+      }
+    }
+
+    function getDealsForCurrentSearch() {
+      const searches = (currentConfig && currentConfig.searches) ? currentConfig.searches : [];
+      if (!currentSearchFilter && searches.length > 0) {
+        currentSearchFilter = searches[0].id;
+      }
+      if (!currentSearchFilter) return [];
+      const target = searches.find(s => s.id === currentSearchFilter);
+      return dealsData.filter(d => {
+        if (d.search_id) return d.search_id === currentSearchFilter;
+        if (target) {
+          if (d.search_name && d.search_name.toLowerCase() === (target.name || '').toLowerCase()) return true;
+          if (d.search_query && d.search_query.toLowerCase() === (target.query || '').toLowerCase()) return true;
+        }
+        return false;
+      });
+    }
+
+    function updateCounts() {
+      const currentList = getDealsForCurrentSearch();
+      const allCount = currentList.length;
+      const gemCount = currentList.filter(d => (d.score || 0) >= 8).length;
+      const goodCount = currentList.filter(d => (d.score || 0) >= 7).length;
+
+      document.getElementById('countAll').textContent = allCount;
+      document.getElementById('countGem').textContent = gemCount;
+      document.getElementById('countGood').textContent = goodCount;
+      document.getElementById('valGoodDeals').textContent = goodCount + ' trouvée(s)';
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-tab[data-filter]').forEach(t => {
+        t.classList.toggle('active', t.getAttribute('data-filter') === filter);
+      });
+      renderDeals();
+    }
+
+    function setSort(sortMode) {
+      currentSort = sortMode;
+      document.querySelectorAll('.sort-tab[data-sort]').forEach(t => {
+        t.classList.toggle('active', t.getAttribute('data-sort') === sortMode);
+      });
+      renderDeals();
+    }
+
+    function parseDealTimestamp(ts) {
+      if (!ts) return 0;
+      const str = String(ts).trim();
+      if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(str)) {
+        const ms = Date.parse(str.replace(' ', 'T') + 'Z');
+        return isNaN(ms) ? 0 : ms;
+      }
+      const ms = Date.parse(str);
+      return isNaN(ms) ? 0 : ms;
+    }
+
+    function formatDealDate(ts) {
+      if (!ts) return '';
+      const ms = parseDealTimestamp(ts);
+      if (!ms) return String(ts);
+      const d = new Date(ms);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function renderDeals() {
+      const grid = document.getElementById('dealsGrid');
+      const textQuery = (document.getElementById('searchFilter').value || '').toLowerCase();
+      const currentList = getDealsForCurrentSearch();
+
+      let filtered = currentList.filter(d => {
+        if (currentFilter === 'gem' && (d.score || 0) < 8) return false;
+        if (currentFilter === 'good' && (d.score || 0) < 7) return false;
+        if (textQuery) {
+          const matchTitle = (d.title || '').toLowerCase().includes(textQuery);
+          const matchSpecs = (d.estimated_specs || '').toLowerCase().includes(textQuery);
+          const matchLoc = (d.location || '').toLowerCase().includes(textQuery);
+          const matchVerdict = (d.verdict || '').toLowerCase().includes(textQuery);
+          if (!matchTitle && !matchSpecs && !matchLoc && !matchVerdict) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (currentSort === 'date_desc') {
+          const diffTime = parseDealTimestamp(b.created_at) - parseDealTimestamp(a.created_at);
+          if (diffTime !== 0) return diffTime;
+          return (b.score || 0) - (a.score || 0);
+        }
+        const diffScore = (b.score || 0) - (a.score || 0);
+        if (diffScore !== 0) return diffScore;
+        return parseDealTimestamp(b.created_at) - parseDealTimestamp(a.created_at);
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 1rem; color: var(--text-muted); background: var(--panel-bg); border: 1px dashed var(--panel-border); border-radius: 8px;">
+            <p style="font-size: 1.1rem; margin-bottom: 0.5rem; color: #fff;">Aucun résultat ne correspond à cette recherche ou aux filtres.</p>
+            <p style="font-size: 0.85rem;">Le bot continue sa surveillance en arrière-plan. Vous pouvez forcer un scan avec le bouton "Scanner Maintenant".</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(deal => {
+        const score = deal.score || 5;
+        let scoreClass = 'score-yellow';
+        let scoreText = score + '/10 • PRIX MOYEN';
+
+        if (score >= 9) {
+          scoreClass = 'score-green';
+          scoreText = '⭐ ' + score + '/10 • PÉPITE';
+        } else if (score >= 7) {
+          scoreClass = 'score-blue';
+          scoreText = '👍 ' + score + '/10 • BON DEAL';
+        }
+
+        const searchBadge = deal.search_name ? `<span class="deal-search-badge">${deal.search_name}</span>` : '';
+        const radiusBadge = deal.search_radius ? `<span class="deal-radius-tag">🎯 Rayon ${deal.search_radius} km</span>` : '';
+        const instructionBadge = deal.search_instruction ? `<span class="deal-instruction-tag" title="Consigne : ${deal.search_instruction}">🧠 Consigne prise en compte</span>` : '';
+        const evaluatorBadge = deal.evaluator ? `<span class="deal-evaluator-tag" style="background: rgba(0, 162, 255, 0.12); border: 1px solid rgba(0, 162, 255, 0.35); color: #38bdf8; padding: 0.1rem 0.4rem; border-radius: 3px; font-size: 0.7rem; font-family: var(--mono);" title="Évalué par ${deal.evaluator}">⚡ ${deal.evaluator}</span>` : '';
+        const highlightsHtml = (deal.highlights || []).map(h => `<li>${h}</li>`).join('');
+
+        let sellerBadge = '';
+        if (deal.seller_year) {
+          if (deal.seller_year <= 2018) {
+            sellerBadge = `<span class="seller-badge seller-trusted" title="Compte ancien établi en ${deal.seller_year} - Gage de confiance">🛡️ FB depuis ${deal.seller_year}</span>`;
+          } else if (deal.seller_year <= 2023) {
+            sellerBadge = `<span class="seller-badge seller-neutral" title="Sur Facebook depuis ${deal.seller_year}">👤 FB depuis ${deal.seller_year}</span>`;
+          } else {
+            sellerBadge = `<span class="seller-badge seller-warning" title="⚠️ Attention : Compte récent (${deal.seller_year}). Risque de fraude accru.">⚠️ FB récent (${deal.seller_year})</span>`;
+          }
+        } else if (deal.seller_join_date) {
+          sellerBadge = `<span class="seller-badge seller-neutral">👤 ${deal.seller_join_date}</span>`;
+        }
+
+        const sellerRatingHtml = deal.seller_rating ? `<span class="seller-rating" title="Évaluation vendeur">${deal.seller_rating}</span>` : '';
+        const sellerNameHtml = deal.seller_name ? `<span class="deal-seller-name" title="Profil vendeur">Vendeur: <b>${deal.seller_name}</b> ${sellerRatingHtml}</span>` : '';
+        const sellerStripHtml = (sellerBadge || sellerNameHtml) ? `
+          <div class="deal-seller-strip">
+            ${sellerBadge}
+            ${sellerNameHtml}
+          </div>
+        ` : '';
+
+        return `
+          <div class="deal-card" id="deal-card-${deal.id}">
+            <div class="deal-img-wrapper">
+              <button type="button" class="btn-delete-float" onclick="deleteDealItem('${deal.id}')" title="Masquer et effacer cette annonce">✕</button>
+              <img class="deal-img" src="${deal.image_url || 'https://via.placeholder.com/600x400/0f1520/8b9bb4?text=Marketplace'}" alt="${deal.title}" loading="lazy" onerror="this.src='https://via.placeholder.com/600x400/0f1520/8b9bb4?text=Marketplace';">
+              <span class="badge-score ${scoreClass}">${scoreText}</span>
+              <span class="badge-price">${deal.price || 'N/A'}</span>
+            </div>
+
+            <div class="deal-content">
+              <div>
+                <h3 class="deal-title" title="${deal.title}">${deal.title}</h3>
+                <div class="deal-meta">
+                  <div style="display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap;">
+                    ${searchBadge}
+                    <span>📍 ${deal.location || 'Québec'}</span>
+                    ${radiusBadge}
+                    ${evaluatorBadge}
+                  </div>
+                  <span>🕒 ${formatDealDate(deal.created_at)}</span>
+                </div>
+                ${sellerStripHtml}
+              </div>
+
+              <!-- Analyse IA -->
+              <div class="gemini-analysis">
+                <div class="gemini-header">
+                  <span>✦ ${deal.evaluator || 'Analyse Gemini'}</span>
+                  <span style="color: #38bdf8;">NOTE : ${deal.score || 7}/10</span>
+                </div>
+                <div style="color: #e2e8f0; font-size: 0.8rem; font-weight: 500; margin: 0.4rem 0; line-height: 1.4;">${deal.verdict || 'Avis'}</div>
+                <div class="gemini-specs">${deal.estimated_specs || 'Spécifications non précisées'}</div>
+                <div class="gemini-comparison">${deal.market_comparison || ''}</div>
+                <ul class="gemini-highlights">
+                  ${highlightsHtml}
+                </ul>
+              </div>
+
+              <div class="card-actions">
+                <a href="${deal.url}" target="_blank" rel="noopener noreferrer" class="btn btn-marketplace">
+                  Ouvrir l'annonce sur Marketplace ↗
+                </a>
+                <button type="button" class="btn btn-delete-card" onclick="deleteDealItem('${deal.id}')" title="Masquer et effacer cette annonce des résultats">
+                  🗑️ Effacer
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function deleteDealItem(dealId) {
+      const cardEl = document.getElementById('deal-card-' + dealId);
+      if (cardEl) {
+        cardEl.style.transition = 'all 0.25s ease';
+        cardEl.style.opacity = '0.2';
+        cardEl.style.transform = 'scale(0.92)';
+        cardEl.style.pointerEvents = 'none';
+      }
+
+      try {
+        const res = await fetch('/api/deals/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: dealId })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || 'Erreur serveur');
+        }
+
+        // Retrait immédiat des données locales et rafraîchissement
+        dealsData = dealsData.filter(d => d.id !== dealId);
+        renderSearchTabs();
+        updateCounts();
+        renderDeals();
+      } catch (err) {
+        alert('Erreur lors de la suppression : ' + err.message);
+        if (cardEl) {
+          cardEl.style.opacity = '1';
+          cardEl.style.transform = 'none';
+          cardEl.style.pointerEvents = 'auto';
+        }
+      }
+    }
+
+    // Chargement initial
+    fetchConfig();
+    fetchDeals();
+    setInterval(fetchDeals, 10000);
+  </script>
+</body>
+</html>

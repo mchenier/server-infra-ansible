@@ -1,0 +1,6 @@
+---
+- name: Restart samba-server
+  community.docker.docker_container:
+    name: samba-server
+    state: started
+    restart: true

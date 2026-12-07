@@ -1,0 +1,40 @@
+---
+- name: Créer l'arborescence persistante portal_data
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ puid }}"
+    group: "{{ pgid }}"
+    mode: "0775"
+  loop:
+    - "{{ base_data_path }}"
+    - "{{ base_data_path }}/photos"
+    - "{{ duckdns_config_dir }}"
+    - "{{ fileshare_config_dir }}"
+    - "{{ plex_config_dir }}"
+    - "{{ plex_media_dir }}"
+    - "{{ sftp_config_dir }}"
+    - "{{ torrent_config_dir }}"
+    - "{{ torrent_downloads_dir }}"
+    - "{{ gluetun_config_dir }}"
+    - "{{ homeassistant_config_dir }}"
+    - "{{ homeassistant_config_dir }}/backups"
+    - "{{ samba_config_dir }}"
+    - "{{ tailscale_state_dir }}"
+    - "{{ duplicati_config_dir }}"
+    - "{{ duplicati_source_dir }}/restores"
+    - "{{ dashboard_dir }}"
+    - "{{ sandbox_browser_config_dir }}"
+    - "{{ sandbox_browser_downloads_dir }}"
+    - "{{ luckybackup_config_dir }}"
+    - "{{ marketplace_bot_dir }}"
+    - "{{ base_data_path }}/backups/duplicati"
+    - "{{ base_data_path }}/backups/plex"
+    - "{{ base_data_path }}/backups/sftpgo"
+
+- name: Lier backup_all.sh dans portal_data/backups
+  ansible.builtin.file:
+    src: "{{ playbook_dir | dirname }}/scripts/backup_apps.sh"
+    dest: "{{ base_data_path }}/backups/backup_all.sh"
+    state: link
+    force: true

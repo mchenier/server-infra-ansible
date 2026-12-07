@@ -1,0 +1,207 @@
+---
+###############################################################################
+# Global Server Configuration
+###############################################################################
+timezone: "America/New_York"
+puid: "1000"
+pgid: "1000"
+base_data_path: "/home/martin/portal_data"
+raid_data_dir: "/mnt/data"
+photos_dir: "/mnt/data/Martin/Pictures/Photos"
+portal_user: "martin"
+portal_home: "/home/martin"
+
+# Mettre true pour forcer le rebuild des images locales (caddy, ttyd, marketplace_bot)
+rebuild_custom_images: true
+
+###############################################################################
+# Service Toggles (true / false)
+###############################################################################
+enable_duckdns: true
+enable_fileshare: true
+enable_plex: true
+enable_sftp: true
+enable_torrent: true
+enable_homeassistant: true
+enable_samba: true
+enable_tailscale: true
+enable_duplicati: true
+enable_dashboard: true
+enable_web_terminal: true
+enable_sandbox_browser: true
+enable_luckybackup: true
+enable_marketplace_bot: true
+
+###############################################################################
+# 1. DuckDNS & FileShare (FileBrowser Quantum + Caddy)
+###############################################################################
+duckdns_domain: "martbob.duckdns.org"
+duckdns_subdomain: "martbob"
+duckdns_config_dir: "{{ base_data_path }}/duckdns/config"
+
+fileshare_https_port: 8443
+fileshare_local_port: 8080
+fileshare_admin_user: "admin"
+fileshare_storage_dir: "/mnt/lacie/fileshare"
+fileshare_config_dir: "{{ base_data_path }}/fileshare/config"
+
+###############################################################################
+# 2. Plex Media Server
+###############################################################################
+plex_web_port: 32400
+plex_gpu_type: "nvidia" # 'none', 'intel', 'nvidia'
+plex_config_dir: "{{ base_data_path }}/plex/config"
+plex_media_dir: "{{ base_data_path }}/plex/media"
+
+###############################################################################
+# 3. SFTPGo (SFTP Server + Web UI)
+###############################################################################
+sftp_port: 2222
+sftp_web_port: 8083
+sftp_admin_username: "admin"
+sftp_user_username: "martin"
+sftp_config_dir: "{{ base_data_path }}/sftpgo/config"
+sftp_storage_dir: "/mnt/lacie/sftp"
+sftp_roms_dir: "/mnt/smallwd5_1/Roms"
+sftp_switch_dir: "/mnt/smallwd5_1/Switch"
+
+###############################################################################
+# 4. Torrent (Gluetun VPN + qBittorrent)
+###############################################################################
+torrent_webui_port: 8085
+torrent_webui_user: "admin"
+torrent_config_dir: "{{ base_data_path }}/torrent/config"
+torrent_downloads_dir: "/mnt/seagate5/Torrent"
+gluetun_config_dir: "{{ base_data_path }}/torrent/gluetun"
+
+vpn_provider: "private internet access"
+vpn_type: "openvpn"
+server_regions: "CA Montreal"
+server_countries: ""
+vpn_port_forwarding: true
+wireguard_addresses: ""
+firewall_outbound_subnets: "192.168.0.0/24,100.64.0.0/10"
+
+###############################################################################
+# 5. Home Assistant
+###############################################################################
+homeassistant_web_port: 8123
+homeassistant_network_mode: "host"
+homeassistant_privileged: true
+homeassistant_config_dir: "{{ base_data_path }}/homeassistant/config"
+
+###############################################################################
+# 7. Samba (Windows SMB File Sharing)
+###############################################################################
+samba_config_dir: "{{ base_data_path }}/samba"
+samba_user: "martin"
+usb_shares: {}
+
+samba_local_shares:
+  data:
+    path: "{{ raid_data_dir }}"
+    comment: "Miroir RAID 1 Securise (Donnees et Photos)"
+  fileshare:
+    path: "{{ fileshare_storage_dir }}"
+    comment: "Stockage FileShare Quantum"
+  sftpgo:
+    path: "{{ sftp_storage_dir }}/data"
+    comment: "Donnees SFTP (Dossiers Utilisateurs)"
+  sandbox:
+    path: "{{ sandbox_browser_downloads_dir }}"
+    comment: "Sas de telechargement Sandbox"
+  wd6:
+    path: "/mnt/wd6"
+    comment: "WD My Book 6 To"
+  seagate5:
+    path: "/mnt/seagate5"
+    comment: "Seagate Portable 5 To"
+  wd4:
+    path: "/mnt/wd4"
+    comment: "WD Elements 4 To"
+  lacie:
+    path: "/mnt/lacie"
+    comment: "Hitachi LaCie 1 To"
+  smallwd5_1:
+    path: "/mnt/smallwd5_1"
+    comment: "WD My Passport 1 5 To"
+  smallwd5_2:
+    path: "/mnt/smallwd5_2"
+    comment: "WD My Passport 2 5 To"
+
+###############################################################################
+# 8. Tailscale (Mesh VPN + SSH)
+###############################################################################
+tailscale_hostname: "portal"
+tailscale_state_dir: "{{ base_data_path }}/tailscale"
+tailscale_extra_args: "--reset"
+
+###############################################################################
+# 9. Duplicati (Cloud Backup)
+###############################################################################
+duplicati_web_port: 8200
+duplicati_config_dir: "{{ base_data_path }}/duplicati/config"
+duplicati_source_dir: "{{ base_data_path }}"
+
+###############################################################################
+# 10. Dashboard (Portal Landing Page on Port 80)
+###############################################################################
+dashboard_port: 80
+dashboard_dir: "{{ base_data_path }}/dashboard"
+ssh_port: 22
+
+# Variables alias utilisées par index.html.j2
+fileshare_port: "{{ fileshare_local_port }}"
+duckdns_https_port: "{{ fileshare_https_port }}"
+plex_port: "{{ plex_web_port }}"
+homeassistant_port: "{{ homeassistant_web_port }}"
+torrent_port: "{{ torrent_webui_port }}"
+duplicati_port: "{{ duplicati_web_port }}"
+luckybackup_port: "{{ luckybackup_web_port }}"
+primary_samba_share: "{{ (usb_shares.keys() | list)[0] if (usb_shares | length > 0) else 'cle' }}"
+
+###############################################################################
+# 11. Web Terminal (TTYD)
+###############################################################################
+web_terminal_port: 7681
+web_terminal_ssh_user: "martin"
+web_terminal_ssh_host: "172.17.0.1"
+web_terminal_font_size: 16
+
+###############################################################################
+# 12. Sandbox Web Browser (Selkies Chromium)
+###############################################################################
+sandbox_browser_through_vpn: true
+sandbox_browser_port: 3000
+sandbox_browser_https_port: 3001
+sandbox_browser_config_dir: "{{ base_data_path }}/sandbox_browser/config"
+sandbox_browser_downloads_dir: "{{ base_data_path }}/sandbox_browser/downloads"
+sandbox_browser_chrome_cli: "https://www.google.com"
+sandbox_browser_shm_size: "1024m"
+
+###############################################################################
+# 13. LuckyBackup (rsync GUI)
+###############################################################################
+luckybackup_web_port: 8084
+luckybackup_config_dir: "{{ base_data_path }}/luckybackup/config"
+
+###############################################################################
+# 14. Radar Aérien (YQB)
+###############################################################################
+radar_default_lat: 46.8349
+radar_default_lon: -71.3168
+radar_default_radius_nm: 20
+radar_max_altitude_ft: 7500
+
+###############################################################################
+# 15. Marketplace Deal Radar Bot & Notifications Home Assistant
+###############################################################################
+marketplace_bot_port: 8088
+marketplace_search_query: "laptop"
+marketplace_search_city: "quebec"
+marketplace_search_radius_km: 40
+marketplace_check_interval: 600
+marketplace_bot_dir: "{{ base_data_path }}/marketplace_bot"
+marketplace_ha_url: "http://192.168.0.120:8123"
+marketplace_ha_notify_service: "mobile_app_pixel_8_pro"
+marketplace_ha_notify_min_score: 8

@@ -1,0 +1,85 @@
+---
+- name: Configurer les identifiants et dossiers surveillés qBittorrent
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ role_path }}/files/set_qbittorrent_password.py"
+      - "{{ torrent_config_dir }}"
+      - "{{ torrent_webui_user }}"
+      - "{{ torrent_webui_password }}"
+      - "{{ sandbox_browser_downloads_dir }}"
+      - "{{ torrent_downloads_dir }}"
+  no_log: true
+  changed_when: false
+  notify: Restart qbittorrent
+
+- name: Construire la liste des ports Gluetun (qBittorrent + Sandbox Browser optionnel)
+  ansible.builtin.set_fact:
+    gluetun_ports: >-
+      {{
+        [torrent_webui_port ~ ':' ~ torrent_webui_port]
+        + (
+          [
+            sandbox_browser_port ~ ':' ~ sandbox_browser_port,
+            sandbox_browser_https_port ~ ':' ~ sandbox_browser_https_port
+          ]
+          if (enable_sandbox_browser | bool and sandbox_browser_through_vpn | bool) else []
+        )
+      }}
+
+- name: Déployer Gluetun VPN (Killswitch + PIA)
+  community.docker.docker_container:
+    name: gluetun-vpn
+    image: "qmcgaw/gluetun:latest"
+    pull: true
+    state: started
+    restart_policy: unless-stopped
+    capabilities:
+      - NET_ADMIN
+    devices:
+      - "/dev/net/tun:/dev/net/tun:rwm"
+    ports: "{{ gluetun_ports }}"
+    env:
+      VPN_SERVICE_PROVIDER: "{{ vpn_provider }}"
+      VPN_TYPE: "{{ vpn_type }}"
+      OPENVPN_USER: "{{ vpn_user }}"
+      OPENVPN_PASSWORD: "{{ vpn_password }}"
+      SERVER_REGIONS: "{{ server_regions }}"
+      SERVER_COUNTRIES: "{{ server_countries }}"
+      VPN_PORT_FORWARDING: "{{ 'on' if (vpn_port_forwarding | bool) else 'off' }}"
+      VPN_PORT_FORWARDING_UP_COMMAND: "/bin/sh -c 'sleep 5; wget -qO- --retry-connrefused --post-data \"json={\\\"listen_port\\\":{{ '{{PORT}}' }},\\\"upnp\\\":false}\" http://127.0.0.1:{{ torrent_webui_port }}/api/v2/app/setPreferences || true'"
+      WIREGUARD_PRIVATE_KEY: "{{ wireguard_private_key }}"
+      WIREGUARD_ADDRESSES: "{{ wireguard_addresses }}"
+      FIREWALL_OUTBOUND_SUBNETS: "{{ firewall_outbound_subnets }}"
+      UPDATER_PERIOD: "24h"
+      UPDATER_VPN_SERVICE_PROVIDERS: "{{ vpn_provider }}"
+      TZ: "{{ timezone }}"
+    volumes:
+      - "{{ gluetun_config_dir }}:/gluetun"
+  no_log: true
+
+- name: Construire la liste des volumes qBittorrent
+  ansible.builtin.set_fact:
+    qbittorrent_volumes: >-
+      {{
+        [
+          torrent_config_dir ~ ':/config',
+          torrent_downloads_dir ~ ':/downloads'
+        ]
+        + ([sandbox_browser_downloads_dir ~ ':/watch'] if sandbox_browser_downloads_dir != '' else [])
+      }}
+
+- name: Déployer qBittorrent derrière Gluetun
+  community.docker.docker_container:
+    name: qbittorrent
+    image: "lscr.io/linuxserver/qbittorrent:latest"
+    pull: true
+    state: started
+    restart_policy: unless-stopped
+    network_mode: "container:gluetun-vpn"
+    env:
+      PUID: "{{ puid }}"
+      PGID: "{{ pgid }}"
+      TZ: "{{ timezone }}"
+      WEBUI_PORT: "{{ torrent_webui_port | string }}"
+    volumes: "{{ qbittorrent_volumes }}"

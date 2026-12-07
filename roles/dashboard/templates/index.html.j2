@@ -1,0 +1,4303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal HomeLab</title>
+  <link rel="icon" type="image/png" href="/favicon.png?v=homelab">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <style>
+    :root {
+      --bg: #0c1017;
+      --panel-bg: #141b26;
+      --panel-border: #232f42;
+      --portal-blue: #00a2ff;
+      --portal-blue-glow: rgba(0, 162, 255, 0.4);
+      --portal-blue-bg: rgba(0, 162, 255, 0.08);
+      --portal-orange: #ff7300;
+      --portal-orange-glow: rgba(255, 115, 0, 0.4);
+      --portal-orange-bg: rgba(255, 115, 0, 0.08);
+      --aperture-yellow: #f5a623;
+      --text: #f0f4f8;
+      --text-muted: #8b9bb4;
+      --mono: "SF Mono", "Roboto Mono", Menlo, Consolas, Courier, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "DIN Alternate", "Trebuchet MS", sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      background-image: 
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 36px 36px;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem 1rem;
+    }
+
+    .container {
+      max-width: 1250px;
+      margin: 0 auto;
+      width: 100%;
+      flex: 1;
+    }
+
+    /* En-tête Aperture Laboratories */
+    header {
+      margin-bottom: 2rem;
+      border-bottom: 2px solid var(--panel-border);
+      padding-bottom: 1.5rem;
+    }
+
+    .hazard-stripe {
+      height: 6px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--aperture-yellow),
+        var(--aperture-yellow) 12px,
+        #111 12px,
+        #111 24px
+      );
+      border-radius: 3px;
+      margin-bottom: 1.5rem;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.25rem;
+      margin-bottom: 0;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+    }
+
+    .aperture-logo {
+      width: 52px;
+      height: 52px;
+      animation: slowRotate 40s linear infinite;
+      filter: drop-shadow(0 0 10px rgba(0, 162, 255, 0.4));
+    }
+
+    @keyframes slowRotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .brand-titles h1 {
+      font-size: 1.75rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .brand-titles h1 span.aperture {
+      color: #ffffff;
+    }
+
+    .brand-titles h1 span.portal-tag {
+      background: linear-gradient(90deg, var(--portal-blue), var(--portal-orange));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-titles p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-family: var(--mono);
+    }
+
+    .system-status {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: #101622;
+      border: 1px solid var(--panel-border);
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+    }
+
+    .core-pulse {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+      animation: pulseGlow 2s infinite ease-in-out;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    /* Barre de télémétrie système Aperture */
+    .telemetry-bar {
+      margin-top: 1.25rem;
+      background: #0d131e;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.25rem;
+      box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .telemetry-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.6rem;
+      flex: 1;
+      align-items: center;
+    }
+
+    .telem-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      min-width: 140px;
+    }
+
+    .telem-item.telem-meta {
+      min-width: 130px;
+    }
+
+    .telem-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.6rem;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+    }
+
+    .telem-label {
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .telem-val {
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .telem-sub-val {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .telem-bar-track {
+      width: 100%;
+      height: 5px;
+      background: #141b26;
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .telem-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+
+    .fill-blue {
+      background: var(--portal-blue);
+      box-shadow: 0 0 6px var(--portal-blue-glow);
+    }
+
+    .fill-orange {
+      background: var(--portal-orange);
+      box-shadow: 0 0 6px var(--portal-orange-glow);
+    }
+
+    .fill-cyan {
+      background: #00d2ff;
+      box-shadow: 0 0 6px rgba(0, 210, 255, 0.4);
+    }
+
+    .fill-yellow {
+      background: var(--aperture-yellow);
+      box-shadow: 0 0 6px rgba(245, 166, 35, 0.4);
+    }
+
+    .telemetry-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .kiosk-quick-btn {
+      background: rgba(0, 162, 255, 0.12);
+      border: 1px solid var(--portal-blue);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.45rem 0.9rem;
+      border-radius: 4px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+    }
+
+    .kiosk-quick-btn:hover {
+      background: var(--portal-blue);
+      color: #0c1017;
+      box-shadow: 0 0 12px var(--portal-blue-glow);
+    }
+
+    .kiosk-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+      animation: pulseGlow 1.5s infinite;
+    }
+
+    /* Barre des Pics et Sélecteur de Plage Temporelle */
+    .telemetry-peaks-bar {
+      margin-top: -1px;
+      background: #090e17;
+      border: 1px solid var(--panel-border);
+      border-top: 1px dashed rgba(255, 255, 255, 0.08);
+      border-bottom-left-radius: 6px;
+      border-bottom-right-radius: 6px;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+
+    .peaks-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .range-selector-label {
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .range-btn-group {
+      display: inline-flex;
+      background: #101622;
+      border: 1px solid var(--panel-border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .range-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.3rem 0.65rem;
+      font-size: 0.74rem;
+      font-family: var(--mono);
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .range-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .range-btn.active {
+      background: var(--portal-blue);
+      color: #0c1017;
+      box-shadow: 0 0 8px var(--portal-blue-glow);
+    }
+
+    .peaks-display {
+      display: flex;
+      align-items: center;
+      gap: 1.1rem;
+      flex-wrap: wrap;
+    }
+
+    .peak-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      padding: 0.25rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+    }
+
+    .peak-label {
+      color: var(--text-muted);
+      font-size: 0.7rem;
+    }
+
+    .peak-val {
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .peak-val.cpu { color: #38bdf8; }
+    .peak-val.temp { color: #fb923c; }
+    .peak-val.ram { color: #4ade80; }
+
+    .peak-time {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-left: 2px;
+    }
+
+    .chart-toggle-btn {
+      background: #141b26;
+      border: 1px solid var(--panel-border);
+      color: var(--text-muted);
+      padding: 0.35rem 0.75rem;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s;
+    }
+
+    .chart-toggle-btn:hover {
+      color: #fff;
+      border-color: var(--portal-blue);
+    }
+
+    .chart-toggle-btn.active {
+      color: var(--portal-blue);
+      border-color: var(--portal-blue);
+      background: rgba(0, 162, 255, 0.1);
+    }
+
+    /* Panneau de Graphique SVG Déroulant */
+    .telemetry-chart-panel {
+      margin-top: 0.65rem;
+      background: #090e17;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      display: none;
+      flex-direction: column;
+      gap: 0.75rem;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .telemetry-chart-panel.show {
+      display: flex;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 1.2rem;
+      align-items: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+    }
+
+    .legend-line {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .svg-chart-container {
+      width: 100%;
+      height: 180px;
+      position: relative;
+    }
+
+    .svg-chart-container svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* Barre d'outils / Filtres */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 280px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      background: #101622;
+      border: 1px solid var(--panel-border);
+      border-radius: 4px;
+      padding: 0.65rem 1rem 0.65rem 2.6rem;
+      color: #fff;
+      font-size: 0.9rem;
+      font-family: var(--mono);
+      transition: all 0.2s;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--portal-blue);
+      box-shadow: 0 0 12px var(--portal-blue-glow);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    .chamber-filters {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: #101622;
+      border: 1px solid var(--panel-border);
+      color: var(--text-muted);
+      padding: 0.45rem 0.9rem;
+      font-size: 0.8rem;
+      font-family: var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      border-radius: 3px;
+      transition: all 0.2s;
+    }
+
+    .filter-btn:hover {
+      color: #fff;
+      border-color: var(--text-muted);
+    }
+
+    .filter-btn.active {
+      background: var(--portal-blue);
+      color: #0c1017;
+      font-weight: 700;
+      border-color: var(--portal-blue);
+      box-shadow: 0 0 10px var(--portal-blue-glow);
+    }
+
+    /* Commutation d'Affichage : Vue Détaillée vs Vue Compacte */
+    .view-mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background: #0c111a;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 0.6rem 1rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .view-mode-label {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: bold;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .view-mode-toggles {
+      display: flex;
+      gap: 0.4rem;
+    }
+
+    .view-btn {
+      background: #111827;
+      border: 1px solid var(--panel-border);
+      color: var(--text-muted);
+      padding: 0.4rem 0.85rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .view-btn:hover {
+      border-color: #94a3b8;
+      color: #fff;
+    }
+
+    .view-btn.active {
+      background: var(--portal-blue) !important;
+      color: #0c1017 !important;
+      border-color: var(--portal-blue) !important;
+      font-weight: bold !important;
+      box-shadow: 0 0 10px rgba(0, 162, 255, 0.4) !important;
+    }
+
+    /* Grille et Cartes en Mode Compact */
+    .chambers-grid.compact-mode {
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)) !important;
+      gap: 0.75rem !important;
+    }
+
+    .chambers-grid.compact-mode .chamber-card {
+      padding: 0.65rem 0.95rem !important;
+      min-height: 60px !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 0.75rem !important;
+      overflow: hidden !important;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s !important;
+    }
+
+    .chambers-grid.compact-mode .chamber-card::before {
+      width: 4px !important;
+      height: 100% !important;
+      top: 0 !important;
+      bottom: 0 !important;
+      left: 0 !important;
+      right: auto !important;
+    }
+
+    .chambers-grid.compact-mode .chamber-card > *:not(.chamber-header):not(.chamber-actions) {
+      display: none !important;
+    }
+
+    .chambers-grid.compact-mode .chamber-header {
+      margin: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 0.65rem !important;
+      flex: 1 !important;
+      min-width: 0 !important;
+    }
+
+    .chambers-grid.compact-mode .chamber-badge {
+      width: 34px !important;
+      height: 34px !important;
+      margin: 0 !important;
+      flex-shrink: 0 !important;
+      padding: 2px !important;
+    }
+
+    .chambers-grid.compact-mode .ch-label {
+      font-size: 0.44rem !important;
+      line-height: 1 !important;
+    }
+
+    .chambers-grid.compact-mode .ch-num {
+      font-size: 0.95rem !important;
+      line-height: 1 !important;
+    }
+
+    .chambers-grid.compact-mode .chamber-info {
+      min-width: 0 !important;
+      flex: 1 !important;
+    }
+
+    .chambers-grid.compact-mode .chamber-title-row {
+      display: flex !important;
+      align-items: center !important;
+      gap: 0.4rem !important;
+      margin: 0 !important;
+    }
+
+    .chambers-grid.compact-mode .chamber-title {
+      font-size: 0.95rem !important;
+      font-weight: 700 !important;
+      margin: 0 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+
+    .chambers-grid.compact-mode .port-tag {
+      display: none !important;
+    }
+
+    .chambers-grid.compact-mode .chamber-sub {
+      font-size: 0.66rem !important;
+      color: var(--text-muted) !important;
+      margin-top: 1px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      display: block !important;
+    }
+
+    .chambers-grid.compact-mode .chamber-actions {
+      margin: 0 !important;
+      flex-shrink: 0 !important;
+      display: flex !important;
+      gap: 0.35rem !important;
+      align-items: center !important;
+    }
+
+    .chambers-grid.compact-mode .chamber-actions .btn {
+      padding: 0.35rem 0.75rem !important;
+      font-size: 0.76rem !important;
+      white-space: nowrap !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+
+    .chambers-grid.compact-mode .chamber-actions .btn:not(:first-child) {
+      display: none !important;
+    }
+
+    .chambers-grid.compact-mode .colibri-wide-card {
+      grid-column: span 1 !important;
+      padding: 0.65rem 0.95rem !important;
+      background: var(--panel-bg) !important;
+    }
+
+    .chambers-grid.compact-mode .colibri-wide-card .chamber-title {
+      font-size: 0.95rem !important;
+    }
+
+    /* Bouton Flottant Remonter en Haut */
+    .btn-scroll-top {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(8px);
+      color: var(--portal-blue);
+      border: 1px solid var(--portal-blue);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-scroll-top:hover {
+      background: var(--portal-blue);
+      color: #0c1017;
+      transform: translateY(-3px);
+      box-shadow: 0 0 15px var(--portal-blue);
+    }
+
+    /* Grille des Salles de Test (Test Chambers) */
+    .chambers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 1.4rem;
+      margin-bottom: 2.5rem;
+    }
+
+    /* Cartes stylisées Portails */
+    .chamber-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      overflow: hidden;
+    }
+
+    /* Barre lumineuse au sommet de la carte */
+    .chamber-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      transition: all 0.3s;
+    }
+
+    /* Variante Portail Bleu */
+    .chamber-card.blue-portal::before {
+      background: var(--portal-blue);
+      box-shadow: 0 0 8px var(--portal-blue);
+    }
+
+    .chamber-card.blue-portal:hover {
+      border-color: var(--portal-blue);
+      transform: translateY(-3px);
+      box-shadow: 0 0 25px var(--portal-blue-glow), inset 0 0 15px rgba(0, 162, 255, 0.05);
+    }
+
+    /* Variante Portail Orange */
+    .chamber-card.orange-portal::before {
+      background: var(--portal-orange);
+      box-shadow: 0 0 8px var(--portal-orange);
+    }
+
+    .chamber-card.orange-portal:hover {
+      border-color: var(--portal-orange);
+      transform: translateY(-3px);
+      box-shadow: 0 0 25px var(--portal-orange-glow), inset 0 0 15px rgba(255, 115, 0, 0.05);
+    }
+
+    .chamber-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 0.9rem;
+    }
+
+    /* Panneau de test chambre Aperture */
+    .chamber-badge {
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 0.95rem;
+      padding: 0.3rem 0.55rem;
+      border-radius: 4px;
+      background: #0c1017;
+      border: 1px solid var(--panel-border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .chamber-badge span.ch-label {
+      font-size: 0.55rem;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .blue-portal .chamber-badge span.ch-num {
+      color: var(--portal-blue);
+    }
+
+    .orange-portal .chamber-badge span.ch-num {
+      color: var(--portal-orange);
+    }
+
+    .chamber-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .chamber-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .chamber-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.01em;
+    }
+
+    .port-tag {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      padding: 0.2rem 0.45rem;
+      border-radius: 3px;
+      background: #0c1017;
+      border: 1px solid var(--panel-border);
+      color: #94a3b8;
+    }
+
+    .chamber-sub {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-family: var(--mono);
+    }
+
+    .blue-portal .chamber-sub {
+      color: var(--portal-blue);
+    }
+
+    .orange-portal .chamber-sub {
+      color: var(--portal-orange);
+    }
+
+    .chamber-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 0.85rem;
+      flex: 1;
+    }
+
+    /* Boîte de guide des protocoles & ports */
+    .proto-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      background: rgba(12, 16, 23, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      padding: 0.5rem 0.65rem;
+      margin-bottom: 1.1rem;
+      font-size: 0.76rem;
+      font-family: var(--mono);
+    }
+
+    .proto-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .proto-badge {
+      font-size: 0.68rem;
+      padding: 0.12rem 0.45rem;
+      border-radius: 3px;
+      font-weight: 700;
+      white-space: nowrap;
+      letter-spacing: 0.03em;
+    }
+
+    .proto-badge.orange {
+      background: rgba(255, 154, 0, 0.15);
+      border: 1px solid rgba(255, 154, 0, 0.4);
+      color: var(--portal-orange);
+    }
+
+    .proto-badge.blue {
+      background: rgba(0, 164, 255, 0.15);
+      border: 1px solid rgba(0, 164, 255, 0.4);
+      color: var(--portal-blue);
+    }
+
+    .proto-badge.gray {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #94a3b8;
+    }
+
+    .proto-desc {
+      color: #cbd5e1;
+      text-align: right;
+      font-size: 0.73rem;
+    }
+
+    /* Bandeau d'explication des protocoles */
+    .protocol-banner {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      background: rgba(12, 16, 23, 0.85);
+      border: 1px solid rgba(0, 162, 255, 0.3);
+      border-left: 4px solid var(--portal-blue);
+      border-radius: 4px;
+      padding: 0.75rem 1.1rem;
+      margin-top: 1.25rem;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    .banner-icon {
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+
+    .banner-text {
+      flex: 1;
+    }
+
+    .chamber-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: auto;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.6rem 0.9rem;
+      border-radius: 4px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+      flex: 1;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-family: var(--mono);
+    }
+
+    .btn-blue {
+      background: var(--portal-blue);
+      color: #0a0d14;
+    }
+
+    .btn-blue:hover {
+      background: #33b5ff;
+      box-shadow: 0 0 15px var(--portal-blue-glow);
+    }
+
+    .btn-orange {
+      background: var(--portal-orange);
+      color: #0a0d14;
+    }
+
+    .btn-orange:hover {
+      background: #ff8c26;
+      box-shadow: 0 0 15px var(--portal-orange-glow);
+    }
+
+    .btn-dark {
+      background: #101622;
+      color: #cbd5e1;
+      border: 1px solid var(--panel-border);
+    }
+
+    .btn-dark:hover {
+      background: #192334;
+      color: #fff;
+      border-color: #475569;
+    }
+
+    /* Widget Collecte Déchets (Ville de Québec) */
+    .waste-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.8rem;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+      background: #101622;
+      border: 1px solid var(--panel-border);
+      color: var(--text-muted);
+    }
+
+    .waste-badge:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.2);
+    }
+
+    .waste-badge.poubelles-active {
+      background: rgba(255, 115, 0, 0.12);
+      border-color: rgba(255, 115, 0, 0.5);
+      color: #ff9800;
+      box-shadow: 0 0 10px rgba(255, 115, 0, 0.25);
+    }
+
+    .waste-badge.recyclage-active {
+      background: rgba(0, 162, 255, 0.12);
+      border-color: rgba(0, 162, 255, 0.5);
+      color: #38bdf8;
+      box-shadow: 0 0 10px rgba(0, 162, 255, 0.25);
+    }
+
+    .waste-badge.both-active {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #34d399;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.25);
+    }
+
+    .waste-pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 6px currentColor;
+      animation: wastePulse 2s infinite ease-in-out;
+    }
+
+    @keyframes wastePulse {
+      0%, 100% { opacity: 0.4; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+
+    /* Modal Info-Collecte */
+    .waste-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 12, 0.8);
+      backdrop-filter: blur(5px);
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+
+    .waste-modal-card {
+      background: #0f1520;
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 162, 255, 0.15);
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .waste-modal-header {
+      padding: 1rem 1.25rem;
+      background: #141c2b;
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .waste-modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.4rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      transition: color 0.15s, background 0.15s;
+    }
+    .waste-modal-close:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .waste-modal-body {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .waste-detail-card {
+      background: #141b26;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 1rem;
+    }
+
+    /* Terminal Aperture / Info Bar */
+    .aperture-terminal {
+      background: #0a0d14;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 1.35rem;
+      margin-bottom: 2rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+      position: relative;
+    }
+
+    .aperture-terminal::before {
+      content: "APERTURE SYSTEM DIRECTORY // RESTRICTED ACCESS";
+      position: absolute;
+      top: -10px;
+      left: 15px;
+      background: #0a0d14;
+      padding: 0 0.5rem;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--aperture-yellow);
+      letter-spacing: 0.08em;
+    }
+
+    .term-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .term-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    .term-box {
+      background: #141b26;
+      border: 1px solid var(--panel-border);
+      padding: 0.5rem 0.75rem;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: #93c5fd;
+    }
+
+    .copy-icon-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 0.85rem;
+      padding: 0.2rem 0.4rem;
+      border-radius: 3px;
+      transition: all 0.2s;
+    }
+
+    .copy-icon-btn:hover {
+      background: var(--panel-border);
+      color: #fff;
+    }
+
+    /* Section Automatisation & Cron Aperture */
+    .aperture-cron-section {
+      background: #0a0d14;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 1.35rem;
+      margin-bottom: 2rem;
+      position: relative;
+    }
+
+    .aperture-cron-section::before {
+      content: "CHRONOS // TÂCHES PLANIFIÉES & CRON JOBS ACTIFS";
+      position: absolute;
+      top: -10px;
+      left: 15px;
+      background: #0a0d14;
+      padding: 0 0.5rem;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--portal-orange);
+      letter-spacing: 0.08em;
+    }
+
+    .cron-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .cron-section-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    .cron-count-pill {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 0.2rem 0.6rem;
+      border-radius: 9999px;
+      letter-spacing: 0.05em;
+    }
+
+    .cron-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1rem;
+    }
+
+    .cron-card {
+      border: 1px solid var(--panel-border);
+      border-radius: 5px;
+      padding: 1rem 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      position: relative;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+
+    .cron-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .cron-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cron-badges-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .cron-badge {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 0.15rem 0.45rem;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .cron-badge.badge-orange {
+      background: rgba(255, 115, 0, 0.15);
+      color: #ff9d42;
+      border: 1px solid rgba(255, 115, 0, 0.35);
+    }
+
+    .cron-badge.badge-blue {
+      background: rgba(0, 162, 255, 0.15);
+      color: #38bdf8;
+      border: 1px solid rgba(0, 162, 255, 0.35);
+    }
+
+    .cron-badge.badge-cyan {
+      background: rgba(6, 182, 212, 0.15);
+      color: #22d3ee;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+
+    .cron-source {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: #94a3b8;
+    }
+
+    .cron-time-tag {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      font-weight: 800;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      border: 1px solid;
+      background: rgba(0, 0, 0, 0.3);
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .cron-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      margin: 0;
+    }
+
+    .cron-desc {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    .cron-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-family: var(--mono);
+      padding-top: 0.3rem;
+      border-top: 1px dashed rgba(255, 255, 255, 0.08);
+    }
+
+    .cron-freq {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: #cbd5e1;
+    }
+
+    .cron-status-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: #4ade80;
+      font-weight: 700;
+      font-size: 0.68rem;
+    }
+
+    .cron-pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px rgba(74, 222, 128, 0.7);
+      animation: cronPulse 2s infinite;
+    }
+
+    @keyframes cronPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .cron-cmd-box {
+      background: #141b26;
+      border: 1px solid var(--panel-border);
+      padding: 0.35rem 0.6rem;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: #93c5fd;
+      overflow: hidden;
+    }
+
+    .cron-cmd-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-right: 0.5rem;
+    }
+
+    /* Bas de page / Easter Egg */
+    footer {
+      border-top: 1px solid var(--panel-border);
+      padding-top: 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    .cake-btn {
+      background: #101622;
+      border: 1px solid var(--panel-border);
+      color: #e2e8f0;
+      padding: 0.35rem 0.75rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      transition: all 0.2s;
+    }
+
+    .cake-btn:hover {
+      border-color: var(--portal-orange);
+      color: var(--portal-orange);
+    }
+
+    /* Notification Toast stylisé GLaDOS */
+    .glados-toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: #0f172a;
+      border: 1px solid var(--portal-blue);
+      box-shadow: 0 0 20px var(--portal-blue-glow);
+      color: #ffffff;
+      padding: 0.85rem 1.4rem;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      line-height: 1.4;
+      max-width: 440px;
+      opacity: 0;
+      transform: translateY(15px);
+      transition: all 0.25s ease;
+      pointer-events: none;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .glados-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
+    /* Animation et styles pour le Radar Aérien */
+    @keyframes radarPulse {
+      0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(255, 115, 0, 0.7); }
+      70% { transform: scale(1.1); box-shadow: 0 0 0 6px rgba(255, 115, 0, 0); }
+      100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(255, 115, 0, 0); }
+    }
+    .radar-pulse-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--portal-orange);
+      box-shadow: 0 0 0 0 rgba(255, 115, 0, 0.7);
+      animation: radarPulse 2s infinite;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+    .plane-item {
+      background: #141b26;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 0.75rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+    .plane-item:hover {
+      border-color: var(--portal-orange);
+      box-shadow: 0 0 12px rgba(255, 115, 0, 0.2);
+    }
+    .plane-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .plane-flight {
+      font-weight: 800;
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    /* HERO TYPE D'APPAREIL */
+    .plane-hero-type {
+      background: rgba(255, 115, 0, 0.08);
+      border: 1px solid rgba(255, 115, 0, 0.35);
+      border-radius: 5px;
+      padding: 0.45rem 0.65rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .plane-hero-type .type-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #ff9d42;
+      font-family: var(--mono);
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      flex-shrink: 0;
+    }
+    .plane-hero-type .type-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-align: right;
+    }
+    .plane-hero-type .type-reg {
+      font-size: 0.75rem;
+      color: #94a3b8;
+      font-family: var(--mono);
+      font-weight: normal;
+      margin-left: 0.3rem;
+    }
+
+    /* HERO ORIGINE DU VOL */
+    .plane-hero-origin {
+      background: linear-gradient(90deg, rgba(0, 162, 255, 0.12), rgba(16, 185, 129, 0.08));
+      border: 1px solid rgba(0, 162, 255, 0.4);
+      border-radius: 5px;
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .plane-hero-origin .origin-top-label {
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #38bdf8;
+      font-family: var(--mono);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .plane-hero-origin .origin-route-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .origin-cell {
+      display: flex;
+      align-items: baseline;
+      gap: 0.35rem;
+    }
+    .origin-city {
+      font-size: 1rem;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 0.02em;
+    }
+    .origin-code {
+      font-size: 0.78rem;
+      font-family: var(--mono);
+      font-weight: 800;
+      color: #38bdf8;
+      background: rgba(0, 162, 255, 0.2);
+      border: 1px solid rgba(0, 162, 255, 0.4);
+      padding: 0.1rem 0.35rem;
+      border-radius: 3px;
+    }
+    .dest-code {
+      font-size: 0.78rem;
+      font-family: var(--mono);
+      font-weight: 800;
+      color: #4ade80;
+      background: rgba(74, 222, 128, 0.2);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+      padding: 0.1rem 0.35rem;
+      border-radius: 3px;
+    }
+    .route-arrow-icon {
+      color: var(--portal-orange);
+      font-weight: 900;
+      font-size: 1.1rem;
+    }
+
+    .plane-type {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+    .plane-details {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      background: rgba(0, 0, 0, 0.25);
+      padding: 0.35rem 0.6rem;
+      border-radius: 4px;
+    }
+    .plane-badge {
+      display: inline-block;
+      padding: 0.15rem 0.4rem;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      font-weight: bold;
+    }
+    .badge-descending { background: rgba(255, 115, 0, 0.15); color: #ff9d42; border: 1px solid rgba(255, 115, 0, 0.3); }
+    .badge-level { background: rgba(0, 162, 255, 0.15); color: #60a5fa; border: 1px solid rgba(0, 162, 255, 0.3); }
+    .badge-climbing { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
+
+    /* Onglets Radar Aérien (En Direct / Historique 24h) */
+    .radar-tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 0.28rem 0.6rem;
+      border-radius: 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s;
+    }
+    .radar-tab-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .radar-tab-btn.active {
+      color: var(--portal-orange);
+      background: var(--portal-orange-bg);
+      border-color: rgba(255, 115, 0, 0.35);
+    }
+    .radar-tab-badge {
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      padding: 0.08rem 0.4rem;
+      border-radius: 10px;
+      font-size: 0.68rem;
+      font-family: var(--mono);
+    }
+    .radar-tab-btn.active .radar-tab-badge {
+      background: rgba(255, 115, 0, 0.25);
+      color: #ff9d42;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Ligne de danger Aperture -->
+  <div class="hazard-stripe"></div>
+
+  <!-- Header Aperture Laboratories -->
+  <header>
+    <div class="header-top">
+      <div class="brand-wrap">
+        <a href="/" style="display: flex; align-items: center; text-decoration: none;">
+          <img src="/portal_logo.png?v=homelab" class="portal-main-logo" alt="Portal HomeLab" style="height: 84px; width: auto; filter: drop-shadow(0 0 16px rgba(0, 162, 255, 0.45)); transition: transform 0.25s ease, filter 0.25s ease;">
+        </a>
+
+        <div class="brand-titles" style="border-left: 2px solid var(--panel-border); padding-left: 1.25rem;">
+          <h1>
+            <span class="aperture">PORTAL</span>
+            <span class="portal-tag">HOMELAB</span>
+          </h1>
+          <p>Aperture Science Enrichment Center</p>
+        </div>
+      </div>
+
+      <div class="system-status" style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+        <!-- Widget Collecte Ville de Québec -->
+        <div id="wasteBadge" class="waste-badge" onclick="openWasteModal()" title="Cliquer pour voir le détail des collectes">
+          <span class="waste-pulse-dot" id="wasteDot"></span>
+          <span id="wasteIcon">🗑️</span>
+          <span id="wasteText">Collecte...</span>
+        </div>
+
+        <a href="/deals" class="btn btn-blue" style="font-size: 0.76rem; padding: 0.35rem 0.75rem; text-decoration: none; border-radius: 4px;">🏷️ Aubaines</a>
+        <a href="/radar" class="btn btn-dark" style="font-size: 0.76rem; padding: 0.35rem 0.75rem; text-decoration: none; border-radius: 4px;">📡 Radar YQB</a>
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <span class="core-pulse"></span>
+          <span id="hostStatus">GLaDOS CORE: ONLINE</span>
+        </div>
+      </div>
+    </div>
+
+    </header>
+
+  <!-- Mode d'Affichage des Salles (Bascule Vue Détaillée / Vue Compacte & Filtres) -->
+  <div class="view-mode-bar" id="viewModeBar">
+    <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+      <div class="view-mode-label">
+        <span>📐</span>
+        <span>AFFICHAGE :</span>
+      </div>
+      <div class="view-mode-toggles">
+        <button class="view-btn active" id="btnViewDetailed" onclick="setViewMode('detailed')">
+          <span>⊞</span>
+          <span>Vue Détaillée</span>
+        </button>
+        <button class="view-btn" id="btnViewCompact" onclick="setViewMode('compact')">
+          <span>☰</span>
+          <span>Vue Compacte (Lanceur 1-Écran)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grille des Test Chambers (Services) -->
+  <main class="chambers-grid" id="chambersGrid">
+
+    <!-- 01 : FileShare (Portail Bleu) -->
+    <div class="chamber-card blue-portal" data-category="files" data-keywords="fileshare filebrowser cloud fichiers photos partage">
+      <div class="chamber-header">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">01</span>
+        </div>
+        <div class="chamber-info">
+          <div class="chamber-title-row">
+            <h2 class="chamber-title">FileShare</h2>
+            <div style="display: flex; gap: 4px;">
+              <span class="port-tag" style="color: var(--portal-blue); font-weight: bold;" title="Port Web local et Tailscale">:{{ fileshare_port }} Web</span>
+              <span class="port-tag" title="Port HTTPS externe Caddy">:{{ duckdns_https_port }} WAN</span>
+            </div>
+          </div>
+          <span class="chamber-sub">Quantum Storage & Photos // HTTP(S)</span>
+        </div>
+      </div>
+      <p class="chamber-desc">Explorateur de fichiers Web, galerie de photos mobiles et distribution de liens de partage chiffrés.</p>
+
+      <div class="proto-box">
+        <div class="proto-line">
+          <span class="proto-badge blue">Web :{{ fileshare_port }}</span>
+          <span class="proto-desc">🌐 Navigateur local & Tailscale</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge gray">WAN :{{ duckdns_https_port }}</span>
+          <span class="proto-desc">🔒 Accès DuckDNS chiffré</span>
+        </div>
+      </div>
+
+      <div class="chamber-actions">
+        <a href="#" class="btn btn-blue dynamic-link" data-port="{{ fileshare_port }}" target="_blank">Entrer</a>
+        <a href="https://{{ duckdns_domain }}:{{ duckdns_https_port }}" class="btn btn-dark" target="_blank" title="Portail WAN externe">WAN 🔒</a>
+      </div>
+    </div>
+
+    <!-- 02 : Plex Media Server (Portail Orange) -->
+    <div class="chamber-card orange-portal" data-category="media" data-keywords="plex streaming video film serie tv gpu transcodage">
+      <div class="chamber-header">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">02</span>
+        </div>
+        <div class="chamber-info">
+          <div class="chamber-title-row">
+            <h2 class="chamber-title">Plex Server</h2>
+            <span class="port-tag" style="color: var(--portal-orange); font-weight: bold;" title="Port unique Web et applications">:{{ plex_port }} Web & App</span>
+          </div>
+          <span class="chamber-sub">Optical Streamer // GPU NVENC</span>
+        </div>
+      </div>
+      <p class="chamber-desc">Diffusion multimédia 4K HDR avec transcodage matériel GPU pour Smart TV, mobiles et navigateurs.</p>
+
+      <div class="proto-box">
+        <div class="proto-line">
+          <span class="proto-badge orange">Web :{{ plex_port }}</span>
+          <span class="proto-desc">🌐 Console web & lecteur de flux</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge gray">App :{{ plex_port }}</span>
+          <span class="proto-desc">📺 Smart TV, iOS & Android</span>
+        </div>
+      </div>
+
+      <div class="chamber-actions">
+        <a href="#" class="btn btn-orange dynamic-link" data-port="{{ plex_port }}" data-path="/web" target="_blank">Entrer Plex</a>
+      </div>
+    </div>
+
+    <!-- 03 : Home Assistant (Portail Bleu) -->
+    <div class="chamber-card blue-portal" data-category="tools" data-keywords="home assistant hass domotique lumiere capteurs maison">
+      <div class="chamber-header">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">03</span>
+        </div>
+        <div class="chamber-info">
+          <div class="chamber-title-row">
+            <h2 class="chamber-title">Home Assistant</h2>
+            <span class="port-tag" style="color: var(--portal-blue); font-weight: bold;" title="Port Web et application mobile">:{{ homeassistant_port }} Web & App</span>
+          </div>
+          <span class="chamber-sub">Environmental Control // IoT</span>
+        </div>
+      </div>
+      <p class="chamber-desc">Contrôle autonome des lumières, interrupteurs, thermostats et scénarios domotiques locaux résilients.</p>
+
+      <div class="proto-box">
+        <div class="proto-line">
+          <span class="proto-badge blue">Web :{{ homeassistant_port }}</span>
+          <span class="proto-desc">🌐 Tableau de bord domotique (Navigateur)</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge gray">App :{{ homeassistant_port }}</span>
+          <span class="proto-desc">📱 Application Home Assistant Companion</span>
+        </div>
+      </div>
+
+      <div class="chamber-actions">
+        <a href="#" class="btn btn-blue dynamic-link" data-port="{{ homeassistant_port }}" target="_blank">Entrer Domotique</a>
+      </div>
+    </div>
+
+    <!-- 04 : qBittorrent + VPN (Portail Orange) -->
+    <div class="chamber-card orange-portal" data-category="media" data-keywords="qbittorrent torrent download telechargement vpn pia killswitch gluetun">
+      <div class="chamber-header">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">04</span>
+        </div>
+        <div class="chamber-info">
+          <div class="chamber-title-row">
+            <h2 class="chamber-title">qBittorrent</h2>
+            <div style="display: flex; gap: 4px;">
+              <span class="port-tag" style="color: var(--portal-orange); font-weight: bold;" title="Port WebUI">:{{ torrent_port }} WebUI</span>
+              <span class="port-tag" title="Tunnel VPN PIA">Tunnel VPN</span>
+            </div>
+          </div>
+          <span class="chamber-sub">WebUI :{{ torrent_port }} // P2P sous VPN PIA</span>
+        </div>
+      </div>
+      <p class="chamber-desc">Téléchargement anonymisé via tunnel VPN chiffré avec coupure réseau d'urgence matérielle.</p>
+
+      <div class="proto-box">
+        <div class="proto-line">
+          <span class="proto-badge orange">Web :{{ torrent_port }}</span>
+          <span class="proto-desc">🌐 Interface Web de gestion des torrents</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge gray">Tunnel VPN</span>
+          <span class="proto-desc">🔒 P2P chiffré & Killswitch actif</span>
+        </div>
+      </div>
+
+      <div class="chamber-actions">
+        <a href="#" class="btn btn-orange dynamic-link" data-port="{{ torrent_port }}" target="_blank">Entrer WebUI</a>
+      </div>
+    </div>
+
+    <!-- 05 : Duplicati Cloud Backup (Portail Bleu) -->
+    <div class="chamber-card blue-portal" data-category="tools" data-keywords="duplicati backup sauvegarde cloud google drive chiffrage aes">
+      <div class="chamber-header">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">05</span>
+        </div>
+        <div class="chamber-info">
+          <div class="chamber-title-row">
+            <h2 class="chamber-title">Duplicati</h2>
+            <span class="port-tag" style="color: var(--portal-blue); font-weight: bold;" title="Port Web de configuration">:{{ duplicati_port }} Web</span>
+          </div>
+          <span class="chamber-sub">AES-256 // Google Drive 5 To</span>
+        </div>
+      </div>
+      <p class="chamber-desc">Moteur de sauvegarde nocturne chiffrée vers Google Drive de toutes les données et bases SQLite.</p>
+
+      <div class="proto-box">
+        <div class="proto-line">
+          <span class="proto-badge blue">Web :{{ duplicati_port }}</span>
+          <span class="proto-desc">🌐 Console de gestion des sauvegardes</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge gray">Cloud Drive</span>
+          <span class="proto-desc">☁️ Destination chiffrée AES-256</span>
+        </div>
+      </div>
+
+      <div class="chamber-actions">
+        <a href="#" class="btn btn-blue dynamic-link" data-port="{{ duplicati_port }}" target="_blank">Sauvegardes</a>
+      </div>
+    </div>
+
+    <!-- 06 : SFTPGo High Velocity (Portail Orange) -->
+    <div class="chamber-card orange-portal" data-category="tools" data-keywords="sftpgo admin sftp ftp serveur comptes utilisateurs photo photosync">
+      <div class="chamber-header">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">06</span>
+        </div>
+        <div class="chamber-info">
+          <div class="chamber-title-row">
+            <h2 class="chamber-title">SFTPGo</h2>
+            <div style="display: flex; gap: 4px;">
+              <span class="port-tag" style="color: var(--portal-orange); font-weight: bold;" title="Port SFTP pour PhotoSync">:{{ sftp_port }} SFTP</span>
+              <span class="port-tag" title="Port Web d'administration">:{{ sftp_web_port }} Web</span>
+            </div>
+          </div>
+          <span class="chamber-sub">PhotoSync :{{ sftp_port }} // Web UI :{{ sftp_web_port }}</span>
+        </div>
+      </div>
+      <p class="chamber-desc">Serveur de transfert haute vitesse. <strong>Port :{{ sftp_port }}</strong> pour PhotoSync et <strong>port :{{ sftp_web_port }}</strong> pour la console web.</p>
+
+      <div class="proto-box">
+        <div class="proto-line">
+          <span class="proto-badge orange">SFTP :{{ sftp_port }}</span>
+          <span class="proto-desc">📱 PhotoSync & FileZilla (Protocole SSH)</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge gray">Web :{{ sftp_web_port }}</span>
+          <span class="proto-desc">🌐 Console Admin & Client (Navigateur)</span>
+        </div>
+      </div>
+
+      <div class="chamber-actions">
+        <a href="#" class="btn btn-orange dynamic-link" data-port="{{ sftp_web_port }}" data-path="/web/admin" target="_blank">Admin</a>
+        <a href="#" class="btn btn-dark dynamic-link" data-port="{{ sftp_web_port }}" data-path="/web/client" target="_blank">Client</a>
+        <button class="btn btn-dark" onclick="copyData(currentHost + ':{{ sftp_port }}', 'Hôte SFTP PhotoSync copié !')" title="Copier hôte et port SFTP pour PhotoSync">PhotoSync 📋</button>
+      </div>
+    </div>
+
+    <!-- 07 : Samba Disques & Dossiers Partagés (Portail Bleu) -->
+    <div class="chamber-card blue-portal" data-category="system" data-keywords="samba smb windows partage disque usb cle photos fileshare sftpgo">
+      <div class="chamber-header">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">07</span>
+        </div>
+        <div class="chamber-info">
+          <div class="chamber-title-row">
+            <h2 class="chamber-title">Partages Samba</h2>
+            <div style="display: flex; gap: 4px;">
+              <span class="port-tag" style="color: var(--portal-blue); font-weight: bold;" title="Port SMB natif">:445 SMB</span>
+              <span class="port-tag" title="Inaccessible par navigateur">Non-Web</span>
+            </div>
+          </div>
+          <span class="chamber-sub">SMB // Photos, FileShare, SFTP & USB</span>
+        </div>
+      </div>
+      <p class="chamber-desc">Partages réseau natifs pour Windows et macOS. Accédez directement à vos photos, partages et clés USB.</p>
+
+      <div class="proto-box">
+        <div class="proto-line">
+          <span class="proto-badge blue">SMB :445</span>
+          <span class="proto-desc">📁 portal (tout-en-un), data, fileshare, cle...</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge gray">Explorateur</span>
+          <span class="proto-desc">\\\\portal\\... ou smb://portal/...</span>
+        </div>
+      </div>
+
+      <div class="chamber-actions" style="flex-wrap: wrap;">
+        <button class="btn btn-blue" onclick="copyData('\\\\' + currentHost + '\\portal', 'Partage Racine \\\\portal\\portal copié !')" title="Copier partage Tout-en-un (Tous les disques sous 1 seul lecteur)">Portal (Tous) 📋</button>
+        <button class="btn btn-dark" onclick="copyData('\\\\' + currentHost + '\\data', 'Partage \\\\portal\\data copié !')" title="Copier partage Data">Data 📋</button>
+        <button class="btn btn-dark" onclick="copyData('\\\\' + currentHost + '\\fileshare', 'Partage \\\\portal\\fileshare copié !')" title="Copier partage FileShare">FileShare 📋</button>
+        <button class="btn btn-dark" onclick="copyData('\\\\' + currentHost + '\\sftpgo', 'Partage \\\\portal\\sftpgo copié !')" title="Copier partage SFTP">SFTP 📋</button>
+        <button class="btn btn-dark" onclick="copyData(sambaPath, 'Partage USB copié !')" title="Copier partage clé USB">USB 📋</button>
+      </div>
+    </div>
+
+    <!-- 08 : Terminal Web & SSH (Portail Orange) -->
+    <div class="chamber-card orange-portal" data-category="system" data-keywords="ssh terminal console tailscale vpn root bash agy ttyd web">
+      <div class="chamber-header">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">08</span>
+        </div>
+        <div class="chamber-info">
+          <div class="chamber-title-row">
+            <h2 class="chamber-title">Terminal Web & SSH</h2>
+            <div style="display: flex; gap: 4px;">
+              <span class="port-tag" style="color: var(--portal-orange); font-weight: bold;" title="Port Terminal Web">:{{ web_terminal_port }} Web</span>
+              <span class="port-tag" title="Port SSH standard">:{{ ssh_port }} SSH</span>
+            </div>
+          </div>
+          <span class="chamber-sub">Navigateur :{{ web_terminal_port }} // Client SSH natif :{{ ssh_port }}</span>
+        </div>
+      </div>
+      <p class="chamber-desc">Console Linux interactive et CLI Antigravity (agy). Ouvrez directement dans le navigateur ou via client SSH externe.</p>
+
+      <div class="proto-box">
+        <div class="proto-line">
+          <span class="proto-badge orange">Web :{{ web_terminal_port }}</span>
+          <span class="proto-desc">🌐 Console complète dans le navigateur</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge gray">SSH :{{ ssh_port }}</span>
+          <span class="proto-desc">💻 Clients natifs (PuTTY, Termius, bash)</span>
+        </div>
+      </div>
+
+      <div class="chamber-actions">
+        <a href="#" class="btn btn-orange dynamic-link" data-port="{{ web_terminal_port }}" target="_blank">Ouvrir Terminal</a>
+        <button class="btn btn-dark" onclick="copyData(sshCmd, 'Commande SSH copiée !')" title="Copier commande SSH">SSH 📋</button>
+      </div>
+    </div>
+
+    <!-- 09 : Navigateur Sandbox (Portail Bleu) -->
+    <div class="chamber-card blue-portal" data-category="tools" data-keywords="sandbox web navigateur internet chrome chromium virus malware test quarantine sas telechargement download kasm selkies">
+      <div class="chamber-header">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">09</span>
+        </div>
+        <div class="chamber-info">
+          <div class="chamber-title-row">
+            <h2 class="chamber-title">Navigateur Sandbox</h2>
+            <div style="display: flex; gap: 4px;">
+              <span class="port-tag" style="color: var(--portal-blue); font-weight: bold;" title="Port Web HTTPS Sandbox">:{{ sandbox_browser_https_port }} HTTPS</span>
+              <span class="port-tag" title="Port HTTP avec redirection auto">:{{ sandbox_browser_port }} HTTP</span>
+            </div>
+          </div>
+          <span class="chamber-sub">Chromium Sécurisé // Sas de navigation étanche</span>
+        </div>
+      </div>
+      <p class="chamber-desc">Environnement de navigation web 100% jetable et isolé sous Docker. Testez des sites et téléchargez des fichiers inconnus sans aucun risque pour votre machine physique.</p>
+
+      <div class="proto-box">
+        <div class="proto-line">
+          <span class="proto-badge blue">HTTPS :{{ sandbox_browser_https_port }}</span>
+          <span class="proto-desc">🔒 Streaming direct (acceptez le certificat SSL)</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge gray">Sas Transfert</span>
+          <span class="proto-desc">📁 Menu latéral (F8) ou partage \\portal\sandbox</span>
+        </div>
+      </div>
+
+      <div class="chamber-actions">
+        <a href="#" class="btn btn-blue dynamic-link" data-proto="https" data-port="{{ sandbox_browser_https_port }}" target="_blank">Ouvrir Sandbox</a>
+        <button class="btn btn-dark" onclick="copyData('\\\\' + currentHost + '\\sandbox', 'Partage \\\\portal\\sandbox copié !')" title="Copier partage Sas Samba">Sas 📋</button>
+      </div>
+    </div>
+
+    <!-- 10 : LuckyBackup - Miroir Local 1:1 (Portail Orange) -->
+    <div class="chamber-card orange-portal" data-category="tools" data-keywords="luckybackup rsync backup sauvegarde cobian miroir sync replique fichiers photos copie cron">
+      <div class="chamber-header">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">10</span>
+        </div>
+        <div class="chamber-info">
+          <div class="chamber-title-row">
+            <h2 class="chamber-title">LuckyBackup</h2>
+            <div style="display: flex; gap: 4px;">
+              <span class="port-tag" style="color: var(--portal-orange); font-weight: bold;" title="Port Web LuckyBackup">:{{ luckybackup_port }} Web</span>
+            </div>
+          </div>
+          <span class="chamber-sub">Miroir local 1:1 // Remplacement Cobian (rsync)</span>
+        </div>
+      </div>
+      <p class="chamber-desc">Sauvegarde et synchronisation miroir 1:1 (Source → Destination) assistée par rsync avec planification cron. Les fichiers restent 100% lisibles sans aucun format propriétaire.</p>
+
+      <div class="proto-box">
+        <div class="proto-line">
+          <span class="proto-badge orange">Web :{{ luckybackup_port }}</span>
+          <span class="proto-desc">🌐 Interface Graphique Web (Profils & Tâches)</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge gray">Moteur : rsync</span>
+          <span class="proto-desc">⚡ Synchronisation incrémentielle ultra-rapide</span>
+        </div>
+      </div>
+
+      <div class="chamber-actions">
+        <a href="#" class="btn btn-orange dynamic-link" data-port="{{ luckybackup_port }}" target="_blank">Ouvrir LuckyBackup</a>
+        <button class="btn btn-dark" onclick="copyData('http://' + currentHost + ':{{ luckybackup_port }}', 'Lien LuckyBackup copié !')" title="Copier lien LuckyBackup">Lien 📋</button>
+      </div>
+    </div>
+
+    <!-- 11 : Maintenance & Mises à Jour (Portail Bleu) -->
+    <div class="chamber-card blue-portal" data-category="system" data-keywords="maintenance mise a jour update maj os debian docker terraform prune reboot console tty">
+      <div class="chamber-header">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">11</span>
+        </div>
+        <div class="chamber-info">
+          <div class="chamber-title-row">
+            <h2 class="chamber-title">Maintenance & MAJ</h2>
+            <div style="display: flex; gap: 4px;">
+              <span class="port-tag" style="color: var(--portal-blue); font-weight: bold;" title="Port Terminal Web">:{{ web_terminal_port }} Terminal Web</span>
+            </div>
+          </div>
+          <span class="chamber-sub">Mises à jour OS & Conteneurs Docker</span>
+        </div>
+      </div>
+      <p class="chamber-desc">Mettez à jour le système et les conteneurs en toute sécurité. Cliquez sur 📋 pour copier la commande, puis ouvrez le Terminal Web pour la lancer.</p>
+
+      <div style="margin: 0.8rem 0; display: flex; flex-direction: column; gap: 0.5rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between; background: #0c1017; border: 1px solid var(--panel-border); padding: 0.6rem 0.8rem; border-radius: 4px;">
+          <div>
+            <span style="font-size: 0.72rem; color: var(--text-muted); display: block; font-family: var(--mono); text-transform: uppercase;">Mise à jour complète (OS + Docker + Nettoyage) :</span>
+            <code style="color: var(--portal-blue); font-family: var(--mono); font-weight: bold; font-size: 1rem;">maj-systeme</code>
+          </div>
+          <button class="btn btn-dark" style="padding: 0.4rem 0.7rem; font-size: 0.82rem;" onclick="copyData('maj-systeme', 'Commande « maj-systeme » copiée !')" title="Copier la commande complète">Copier 📋</button>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; background: #0c1017; border: 1px solid var(--panel-border); padding: 0.6rem 0.8rem; border-radius: 4px;">
+          <div>
+            <span style="font-size: 0.72rem; color: var(--text-muted); display: block; font-family: var(--mono); text-transform: uppercase;">Mise à jour Docker & Terraform uniquement :</span>
+            <code style="color: #93c5fd; font-family: var(--mono); font-weight: bold; font-size: 0.95rem;">maj-systeme --docker</code>
+          </div>
+          <button class="btn btn-dark" style="padding: 0.4rem 0.7rem; font-size: 0.82rem;" onclick="copyData('maj-systeme --docker', 'Commande « maj-systeme --docker » copiée !')" title="Copier la commande Docker">Copier 📋</button>
+        </div>
+      </div>
+
+      <div class="chamber-actions">
+        <a href="#" class="btn btn-blue dynamic-link" data-port="{{ web_terminal_port }}" target="_blank">Ouvrir Terminal Web</a>
+      </div>
+    </div>
+
+    <!-- 12 : Radar Aérien - Approche YQB (Portail Orange) -->
+    <div class="chamber-card orange-portal" data-category="tools" data-keywords="radar avion avions vol vols sky tracker planes adsb yqb yqc landing approche aerien quebec jean-lesage neufchatel">
+      <div class="chamber-header">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">12</span>
+        </div>
+        <div class="chamber-info">
+          <div class="chamber-title-row">
+            <h2 class="chamber-title">Radar Aérien YQB</h2>
+            <div style="display: flex; gap: 4px;">
+              <span class="port-tag" style="color: var(--portal-orange); font-weight: bold;" title="Données radar ouvertes ADS-B en direct">ADS-B Live</span>
+            </div>
+          </div>
+          <span class="chamber-sub">Surveillance Aérienne // YQB Jean-Lesage</span>
+        </div>
+      </div>
+      <p class="chamber-desc">Surveillance ADS-B en direct des vols et couloirs d'approche au-dessus de Québec (pistes 24 / 29).</p>
+
+      <div class="proto-box">
+        <div class="proto-line">
+          <span class="proto-badge orange">Radar</span>
+          <span class="proto-desc">📡 Station radar & historique des vols 24h</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge blue">Couloir</span>
+          <span class="proto-desc">🛰️ Carte satellite live plein écran</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge gray">Kiosk</span>
+          <span class="proto-desc">📺 Affichage ambiance pour écran de salon</span>
+        </div>
+      </div>
+
+      <div class="chamber-actions" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+        <a href="/radar" class="btn btn-orange" style="justify-content: center; text-align: center;">
+          📡 Station Radar ↗
+        </a>
+        <a href="/corridor.html" target="_blank" class="btn btn-blue" style="justify-content: center; text-align: center;">
+          🛰️ Couloir Satellite ↗
+        </a>
+        <a href="/kiosk" target="_blank" class="btn btn-dark" style="grid-column: span 2; justify-content: center; text-align: center;">
+          📺 Écran Salon (Kiosk) ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- 13 : Radar d'Aubaines Marketplace (Portail Bleu) -->
+    <div id="chamber-13" class="chamber-card blue-portal" data-category="tools" data-keywords="marketplace deals aubaines prix rabais facebook gemini laptop portable ordinateur achat surveillance radar">
+      <div class="chamber-header">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">13</span>
+        </div>
+        <div class="chamber-info">
+          <div class="chamber-title-row">
+            <h2 class="chamber-title">Radar d'Aubaines</h2>
+            <div style="display: flex; gap: 4px;">
+              <span class="port-tag" style="color: var(--portal-blue); font-weight: bold;">Gemini AI</span>
+            </div>
+          </div>
+          <span class="chamber-sub">Veille Facebook Marketplace // Multi-Recherches</span>
+        </div>
+      </div>
+      <p class="chamber-desc">Surveillance 24/7 des annonces Marketplace ciblées (Laptops, GPU, etc.). Évaluation automatique des composants et du rapport qualité/prix par Google Gemini.</p>
+
+      <div class="proto-box">
+        <div class="proto-line">
+          <span class="proto-badge blue">Recherches</span>
+          <span class="proto-desc">📁 Multi-recherches ciblées &amp; consignes IA</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge orange">IA Gemini</span>
+          <span class="proto-desc">✦ Notation sur 10 &amp; détection des pépites</span>
+        </div>
+        <div class="proto-line">
+          <span class="proto-badge gray">Affichage</span>
+          <span class="proto-desc">🏷️ Galerie par onglets avec liens directs</span>
+        </div>
+      </div>
+
+      <div class="chamber-actions">
+        <a href="/deals" class="btn btn-blue" style="width: 100%; justify-content: center; text-align: center;">
+          🏷️ Ouvrir les Aubaines (/deals) ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- 14 : Colibri AI - Centre de Contrôle LLM Local (Carte Large Interactive) -->
+    <div id="chamber-14" class="chamber-card blue-portal colibri-wide-card" data-category="tools" data-keywords="colibri ia ai llm chat assistant qwen deepseek gpt intelligence artificielle openai anthropic thinking coder image" style="grid-column: 1 / -1; border-color: rgba(0, 162, 255, 0.45); background: linear-gradient(180deg, #121824 0%, #0c111a 100%); padding: 1.6rem;">
+      <div class="chamber-header" style="margin-bottom: 1rem;">
+        <div class="chamber-badge">
+          <span class="ch-label">TEST</span>
+          <span class="ch-num">14</span>
+        </div>
+        <div class="chamber-info" style="flex: 1;">
+          <div class="chamber-title-row" style="flex-wrap: wrap; gap: 0.75rem;">
+            <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+              <h2 class="chamber-title" style="font-size: 1.35rem;">Colibri AI // Centre de Contrôle LLM Local</h2>
+              <span id="colibriStatusPill" class="port-tag" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); font-weight: bold;">● EN LIGNE</span>
+              <button id="btnColibriUnload" class="btn btn-dark" onclick="requestColibriSwitch('stop')" style="padding: 0.35rem 0.85rem; font-size: 0.75rem; border-color: rgba(239, 68, 68, 0.5); color: #f87171; background: rgba(239, 68, 68, 0.08); cursor: pointer; display: none;" title="Décharger le modèle de la mémoire et libérer 100% de la VRAM GPU pour Plex">
+                🛑 Mettre en veille (Libérer VRAM)
+              </button>
+            </div>
+            <div style="display: flex; gap: 6px; margin-left: auto;">
+              <span class="port-tag" style="color: var(--portal-blue); font-weight: bold;" title="Port Web UI">:8000 Web</span>
+              <span class="port-tag" style="color: #94a3b8;" title="Port API OpenAI">:8000/v1 API</span>
+            </div>
+          </div>
+          <span class="chamber-sub">Moteur d'inférence en C pur pour processeur Ryzen (AVX2) // 3 Modèles Locaux Haute Vitesse</span>
+        </div>
+      </div>
+
+      <p class="chamber-desc" style="margin-bottom: 1.2rem; line-height: 1.5;">
+        Serveur d'intelligence artificielle locale sans abonnement ni cloud. Sélectionnez un modèle ci-dessous pour le charger instantanément en mémoire vive (RAM) :
+      </p>
+
+      <!-- Bandeau Télémétrie en Direct de Colibri -->
+      <div style="background: #090d14; border: 1px solid var(--panel-border); border-radius: 6px; padding: 0.85rem 1.2rem; margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; font-family: var(--mono); font-size: 0.82rem;">
+        <div>
+          <span style="color: var(--text-muted); text-transform: uppercase; font-size: 0.7rem; display: block;">Modèle Actif</span>
+          <span id="colibriActiveName" style="color: var(--portal-blue); font-weight: bold; font-size: 0.92rem;">Détection en cours...</span>
+        </div>
+        <div>
+          <span style="color: var(--text-muted); text-transform: uppercase; font-size: 0.7rem; display: block;">Mémoire RAM Allouée</span>
+          <span id="colibriRamUsage" style="color: #38bdf8; font-weight: bold; font-size: 0.92rem;">-- Go / 32 Go</span>
+        </div>
+        <div>
+          <span style="color: var(--text-muted); text-transform: uppercase; font-size: 0.7rem; display: block;">Calcul Moteur</span>
+          <span id="colibriCpuUsage" style="color: #cbd5e1;">Ryzen 7 (AVX2 / 8 Cores)</span>
+        </div>
+        <div>
+          <span style="color: var(--text-muted); text-transform: uppercase; font-size: 0.7rem; display: block;">Accélérateur GPU</span>
+          <span id="colibriGpuUsage" style="color: #cbd5e1;">Quadro P4000 (VRAM 8 Go)</span>
+        </div>
+        <div style="margin-left: auto; display: flex; align-items: center; gap: 0.5rem;">
+          <span style="color: var(--text-muted); text-transform: uppercase; font-size: 0.7rem;">Statut Moteur :</span>
+          <span id="colibriEngineState" style="color: #10b981; font-weight: bold;">OPÉRATIONNEL</span>
+        </div>
+      </div>
+
+      <!-- Alerte de transition de modèle (animée lors d'un switch) -->
+      <div id="colibriTransitionAlert" style="display: none; background: rgba(0, 162, 255, 0.12); border: 1px solid var(--portal-blue); border-radius: 6px; padding: 0.9rem 1.2rem; margin-bottom: 1.25rem; align-items: center; gap: 0.85rem; font-family: var(--mono); font-size: 0.85rem; color: #e0f2fe;">
+        <span class="core-pulse" style="width: 12px; height: 12px; background: var(--portal-blue); box-shadow: 0 0 10px var(--portal-blue);"></span>
+        <span id="colibriTransitionMsg">Bascule de modèle en cours... Déchargement de l'ancien modèle et allocation de la RAM (2 à 3 secondes)...</span>
+      </div>
+
+      <!-- Grille des Modèles Disponibles -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.1rem; margin-bottom: 1.35rem;">
+        
+        <!-- Modèle 1 : Qwen 35B Chat -->
+        <div class="colibri-model-card" id="cardModelChat" style="background: #0f1520; border: 1px solid var(--panel-border); border-radius: 6px; padding: 1.1rem; display: flex; flex-direction: column; justify-content: space-between; gap: 0.8rem; transition: all 0.2s ease;">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.4rem;">
+              <span style="font-size: 1.4rem;">🧠</span>
+              <span class="proto-badge blue" style="font-size: 0.65rem;">GÉNÉRAL &amp; THINKING</span>
+            </div>
+            <h3 style="font-size: 1rem; color: #fff; margin-bottom: 0.3rem;">Qwen3.6-35B MoE</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">Discussion générale, raisonnement pas-à-pas et logique complexe en RAM.</p>
+            <div style="font-family: var(--mono); font-size: 0.72rem; color: #64748b; margin-top: 0.6rem;">
+              <span>💾 23.1 Go (SSD NVMe)</span> • <span>RAM ~20 Go</span>
+            </div>
+          </div>
+          <button id="btnSwitchChat" class="btn btn-dark" onclick="requestColibriSwitch('chat')" style="width: 100%; justify-content: center; font-size: 0.85rem; padding: 0.5rem;">
+            Charger ce modèle
+          </button>
+        </div>
+
+        <!-- Modèle 2 : Qwen Coder 30B -->
+        <div class="colibri-model-card" id="cardModelCoder" style="background: #0f1520; border: 1px solid var(--panel-border); border-radius: 6px; padding: 1.1rem; display: flex; flex-direction: column; justify-content: space-between; gap: 0.8rem; transition: all 0.2s ease;">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.4rem;">
+              <span style="font-size: 1.4rem;">💻</span>
+              <span class="proto-badge gray" style="font-size: 0.65rem;">CODE &amp; SCRIPTS</span>
+            </div>
+            <h3 style="font-size: 1rem; color: #fff; margin-bottom: 0.3rem;">Qwen3-Coder-30B</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">Spécialiste de la programmation, scripts Linux, Bash, Python, SQL et Docker.</p>
+            <div style="font-family: var(--mono); font-size: 0.72rem; color: #64748b; margin-top: 0.6rem;">
+              <span>💾 19.4 Go (SSD NVMe)</span> • <span>RAM ~18 Go</span>
+            </div>
+          </div>
+          <button id="btnSwitchCoder" class="btn btn-dark" onclick="requestColibriSwitch('coder')" style="width: 100%; justify-content: center; font-size: 0.85rem; padding: 0.5rem;">
+            Charger ce modèle
+          </button>
+        </div>
+
+        <!-- Modèle 3 : Qwen Image 2.1 -->
+        <div class="colibri-model-card" id="cardModelImage" style="background: #0f1520; border: 1px solid var(--panel-border); border-radius: 6px; padding: 1.1rem; display: flex; flex-direction: column; justify-content: space-between; gap: 0.8rem; transition: all 0.2s ease;">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.4rem;">
+              <span style="font-size: 1.4rem;">🎨</span>
+              <span class="proto-badge gray" style="font-size: 0.65rem;">TEXT-TO-IMAGE</span>
+            </div>
+            <h3 style="font-size: 1rem; color: #fff; margin-bottom: 0.3rem;">Qwen-Image-2.1</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">Génération d'images haute résolution Text-to-Image accélérée par GPU Vulkan.</p>
+            <div style="font-family: var(--mono); font-size: 0.72rem; color: #64748b; margin-top: 0.6rem;">
+              <span>💾 33.1 Go (SSD NVMe)</span> • <span>RAM ~18 Go</span>
+            </div>
+          </div>
+          <button id="btnSwitchImage" class="btn btn-dark" onclick="requestColibriSwitch('image')" style="width: 100%; justify-content: center; font-size: 0.85rem; padding: 0.5rem;">
+            Charger ce modèle
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Actions Rapides -->
+      <div class="chamber-actions" style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+        <a href="#" class="btn btn-blue dynamic-link" data-port="8000" target="_blank" style="padding: 0.6rem 1.4rem;">
+          🚀 Ouvrir l'Interface Colibri (:8000) ↗
+        </a>
+        <button class="btn btn-dark" onclick="copyData('http://' + currentHost + ':8000/v1', 'URL API OpenAI (/v1) copiée !')" title="Copier URL API">
+          Copier API URL (/v1) 📋
+        </button>
+        <button class="btn btn-dark" onclick="fetchColibriStatus(true)" title="Actualiser le statut">
+          Actualiser Statut 🔄
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Section Métriques Système & Télémétrie Serveur -->
+  <section class="telemetry-wrapper" id="telemetrySection" style="margin-top: 1rem; margin-bottom: 2.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; font-family: var(--mono); font-size: 0.75rem;">
+      <span style="color: var(--text-muted); font-weight: bold; letter-spacing: 0.08em; display: flex; align-items: center; gap: 0.5rem;">
+        <span>📊</span>
+        <span>MÉTRIQUES SYSTÈME &amp; TÉLÉMÉTRIE DU SERVEUR</span>
+      </span>
+      <span style="color: #64748b; font-size: 0.72rem;">Surveillance continue du matériel (CPU, Temp, RAM, GPU, Disques)</span>
+    </div>
+    <!-- Aperture Live Telemetry Section -->
+    <div class="telemetry-wrapper" style="margin-top: 1.25rem;">
+      <div class="telemetry-bar" id="telemetryBar" style="margin-top: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: none;">
+        <div class="telemetry-items">
+          <div class="telem-item" title="Utilisation globale du processeur">
+            <div class="telem-header">
+              <span class="telem-label">CPU CORE</span>
+              <span class="telem-val" id="telemCpuVal">--%</span>
+            </div>
+            <div class="telem-bar-track">
+              <div class="telem-bar-fill fill-blue" id="telemCpuBar" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="telem-item" title="Température du processeur (Thermal Zone)">
+            <div class="telem-header">
+              <span class="telem-label">CPU TEMP</span>
+              <span class="telem-val" id="telemTempVal">--°C</span>
+            </div>
+            <div class="telem-bar-track">
+              <div class="telem-bar-fill fill-orange" id="telemTempBar" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="telem-item" title="Mémoire vive (RAM) allouée">
+            <div class="telem-header">
+              <span class="telem-label">RAM ALLOC</span>
+              <span class="telem-val" id="telemRamVal">-- / -- Go</span>
+            </div>
+            <div class="telem-bar-track">
+              <div class="telem-bar-fill fill-blue" id="telemRamBar" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="telem-item" title="Température GPU NVIDIA Quadro P4000">
+            <div class="telem-header">
+              <span class="telem-label">GPU TEMP</span>
+              <span class="telem-val" id="telemGpuTempVal">--°C</span>
+            </div>
+            <div class="telem-bar-track">
+              <div class="telem-bar-fill fill-orange" id="telemGpuTempBar" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="telem-item" title="Mémoire vidéo VRAM Quadro P4000 (8 Go)">
+            <div class="telem-header">
+              <span class="telem-label">VRAM ALLOC</span>
+              <span class="telem-val" id="telemVramVal">-- / -- Go</span>
+            </div>
+            <div class="telem-bar-track">
+              <div class="telem-bar-fill fill-cyan" id="telemVramBar" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="telem-item" title="Stockage SSD utilisé">
+            <div class="telem-header">
+              <span class="telem-label">SSD STORAGE</span>
+              <span class="telem-val" id="telemDiskVal">-- / -- Go</span>
+            </div>
+            <div class="telem-bar-track">
+              <div class="telem-bar-fill fill-cyan" id="telemDiskBar" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div class="telem-item telem-meta" title="Temps de fonctionnement continu & charge">
+            <div class="telem-header">
+              <span class="telem-label">UPTIME</span>
+              <span class="telem-val" id="telemUptimeVal" style="color: #cbd5e1;">--</span>
+            </div>
+            <div class="telem-sub-val" id="telemLoadVal">Charge : --</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Disques & Volumes /mnt Aperture Storage -->
+      <div class="mnt-storage-bar" id="mntStorageBar" style="background: #0b111a; border-left: 1px solid var(--panel-border); border-right: 1px solid var(--panel-border); border-top: 1px dashed rgba(255, 255, 255, 0.08); padding: 0.75rem 1.25rem; display: flex; flex-direction: column; gap: 0.6rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 0.72rem;">
+          <span style="color: var(--text-muted); font-weight: bold; letter-spacing: 0.08em; display: flex; align-items: center; gap: 0.45rem;">
+            <span>💾</span>
+            <span>VOLUMES DE STOCKAGE /MNT</span>
+          </span>
+          <span id="mntTotalSummary" style="color: #94a3b8; font-size: 0.72rem; font-family: var(--mono);">Détection des volumes...</span>
+        </div>
+        <div class="mnt-items-grid" id="mntItemsGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem 1rem;">
+          <!-- Injecté dynamiquement par JavaScript depuis stats.mounts -->
+        </div>
+      </div>
+
+      <!-- Ruban des Pics et Sélecteur de Plage Temporelle -->
+      <div class="telemetry-peaks-bar">
+        <div class="peaks-left">
+          <span class="range-selector-label">Période :</span>
+          <div class="range-btn-group" id="rangeBtnGroup">
+            <button class="range-btn" data-range="15m" onclick="selectTelemetryRange('15m')">15 min</button>
+            <button class="range-btn active" data-range="1h" onclick="selectTelemetryRange('1h')">1 heure</button>
+            <button class="range-btn" data-range="6h" onclick="selectTelemetryRange('6h')">6 heures</button>
+            <button class="range-btn" data-range="24h" onclick="selectTelemetryRange('24h')">24 heures</button>
+          </div>
+        </div>
+
+        <div class="peaks-display">
+          <div class="peak-chip" title="Pic d'utilisation processeur sur la période sélectionnée">
+            <span class="peak-label">🔥 Pic CPU :</span>
+            <span class="peak-val cpu" id="peakCpuVal">--%</span>
+            <span class="peak-time" id="peakCpuTime"></span>
+          </div>
+
+          <div class="peak-chip" title="Pic de température processeur sur la période sélectionnée">
+            <span class="peak-label">🌡️ Pic Temp :</span>
+            <span class="peak-val temp" id="peakTempVal">--°C</span>
+            <span class="peak-time" id="peakTempTime"></span>
+          </div>
+
+          <div class="peak-chip" title="Pic de mémoire vive utilisée sur la période sélectionnée">
+            <span class="peak-label">⚡ Pic RAM :</span>
+            <span class="peak-val ram" id="peakRamVal">--%</span>
+            <span class="peak-time" id="peakRamTime"></span>
+          </div>
+        </div>
+
+        <div>
+          <button class="chart-toggle-btn" id="btnToggleChart" onclick="toggleTelemetryChart()">
+            <span>📈 Graphique temporel</span>
+            <span id="chartToggleArrow">▾</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Panneau de Graphique SVG Déroulant -->
+      <div class="telemetry-chart-panel" id="telemetryChartPanel">
+        <div class="chart-header">
+          <span style="color: #cbd5e1; font-weight: bold;">Historique Télémétrie (<span id="chartRangeLabel">Dernière heure</span>)</span>
+          <div class="chart-legend">
+            <div class="legend-item"><span class="legend-line" style="background: #00d2ff;"></span> CPU % (<span id="chartLegCpuMax">Pic --%</span>)</div>
+            <div class="legend-item"><span class="legend-line" style="background: #ff7700;"></span> Temp °C (<span id="chartLegTempMax">Pic --°C</span>)</div>
+            <div class="legend-item"><span class="legend-line" style="background: #10b981;"></span> RAM % (<span id="chartLegRamMax">Pic --%</span>)</div>
+          </div>
+        </div>
+        <div class="svg-chart-container" id="svgChartContainer">
+          <!-- Graphique SVG généré dynamiquement -->
+        </div>
+        <div id="chartTooltip" style="font-family: var(--mono); font-size: 0.72rem; color: var(--text-muted); min-height: 18px; text-align: center;">
+          Survolez le graphique pour explorer les valeurs horodatées.
+        </div>
+      </div>
+  </section>
+
+  
+
+  <!-- Section Tâches Automatisées & Cron Jobs -->
+  <section class="aperture-cron-section" id="cronSection">
+    <div class="cron-section-header">
+      <div class="cron-section-desc">
+        Surveillance en temps réel des planifications automatiques (Crontab hôte, LuckyBackup et Duplicati).
+      </div>
+      <span class="cron-count-pill" id="cronJobsCount">CHARGEMENT...</span>
+    </div>
+    <div class="cron-grid" id="cronJobsGrid">
+      <div style="grid-column: 1 / -1; text-align: center; padding: 1.5rem; color: var(--text-muted); font-family: var(--mono); font-size: 0.8rem;">
+        Synchronisation des tâches planifiées...
+      </div>
+    </div>
+  </section>
+
+  <!-- Répertoire Système Aperture -->
+  <section class="aperture-terminal">
+    <div class="term-item">
+      <span class="term-label">DONNÉES PRINCIPALES (PORTAL_DATA)</span>
+      <div class="term-box">
+        <span>/home/martin/portal_data</span>
+        <button class="copy-icon-btn" onclick="copyData('/home/martin/portal_data', 'Répertoire copié !')">📋</button>
+      </div>
+    </div>
+    <div class="term-item">
+      <span class="term-label">SAS SANDBOX (STAGING / QUARANTAINE)</span>
+      <div class="term-box">
+        <span>/home/martin/portal_data/sandbox_browser/downloads</span>
+        <button class="copy-icon-btn" onclick="copyData('/home/martin/portal_data/sandbox_browser/downloads', 'Répertoire copié !')">📋</button>
+      </div>
+    </div>
+    <div class="term-item">
+      <span class="term-label">ARCHIVE PHOTOS MOBILES</span>
+      <div class="term-box">
+        <span>{{ photos_dir }}</span>
+        <button class="copy-icon-btn" onclick="copyData('{{ photos_dir }}', 'Répertoire copié !')">📋</button>
+      </div>
+    </div>
+    <div class="term-item">
+      <span class="term-label">ARCHIVE DES SNAPSHOTS (WD6)</span>
+      <div class="term-box">
+        <span>/mnt/wd6/backups</span>
+        <button class="copy-icon-btn" onclick="copyData('/mnt/wd6/backups', 'Répertoire copié !')">📋</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bandeau Guide des Protocoles & Ports -->
+  <div class="protocol-banner" style="margin-top: 1rem; margin-bottom: 1.5rem;">
+    <span class="banner-icon">💡</span>
+    <div class="banner-text">
+      <strong>Guide des protocoles & ports :</strong> Les ports <strong>Web</strong> (8080, 8083, {{ luckybackup_port }}, 8085, 8123, 8200, 32400, 7681, {{ sandbox_browser_https_port }}) s'ouvrent dans votre navigateur. Les ports applicatifs (<strong>:{{ sftp_port }} SFTP</strong> pour PhotoSync, <strong>:{{ ssh_port }} SSH</strong> pour PuTTY, <strong>:445 SMB</strong> pour l'Explorateur) s'utilisent dans vos applications dédiées.
+    </div>
+  </div>
+
+  <!-- Footer Aperture Science -->
+  <footer>
+    <div>
+      <span>APERTURE LABORATORIES &bull; DEBIAN HOMELAB &bull; CODIFIED VIA TERRAFORM</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <button class="cake-btn" onclick="triggerEasterEgg()">🎂 CAKE STATUS</button>
+      <span style="color: var(--text-muted); font-size: 0.78rem;">"Still Alive"</span>
+    </div>
+  </footer>
+</div>
+
+<!-- Notification GLaDOS Toast -->
+<div id="gladosToast" class="glados-toast" onclick="hideGLaDOSNotice()" title="Cliquer pour fermer la notification">
+  <span style="font-size: 1.2rem;">🔘</span>
+  <span id="toastMsg" style="flex: 1;">[GLaDOS]: Sujet de test vérifié.</span>
+  <span style="font-size: 0.8rem; opacity: 0.5; margin-left: 0.5rem;" title="Fermer">✕</span>
+</div>
+
+<script>
+  // 1. Détection dynamique de l'hôte (Local, Tailscale, Localhost)
+  const currentHost = window.location.hostname || 'portal';
+  const isTailscale = currentHost.startsWith('100.') || currentHost.includes('tailscale');
+  
+  const hostStatus = document.getElementById('hostStatus');
+  if (isTailscale) {
+    hostStatus.textContent = 'TAILSCALE MESH: ' + currentHost;
+  } else if (currentHost === 'localhost' || currentHost === '127.0.0.1') {
+    hostStatus.textContent = 'LOCAL CHAMBER: ' + currentHost;
+  } else {
+    hostStatus.textContent = 'LOCAL NETWORK: ' + currentHost;
+  }
+
+  // 2. Calcul dynamique des liens vers les portails
+  document.querySelectorAll('.dynamic-link').forEach(link => {
+    const proto = link.getAttribute('data-proto') || 'http';
+    const port = link.getAttribute('data-port');
+    const path = link.getAttribute('data-path') || '';
+    if (port) {
+      link.href = proto + '://' + currentHost + ':' + port + path;
+    }
+  });
+
+  // 3. Chemins pour les boutons Copier
+  const sambaPath = '\\\\' + currentHost + '\\{{ primary_samba_share }}';
+  const sshCmd = ({{ ssh_port }} === 22) ? 'ssh martin@' + currentHost : 'ssh -p {{ ssh_port }} martin@' + currentHost;
+
+  // 4. Copie dans le presse-papier avec notification stylisée
+  function copyData(text, successMsg) {
+    navigator.clipboard.writeText(text).then(() => {
+      showGLaDOSNotice(successMsg, 4000);
+    }).catch(err => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showGLaDOSNotice(successMsg, 4000);
+    });
+  }
+
+  let toastTimeout = null;
+
+  function showGLaDOSNotice(msg, duration = 4000) {
+    const toast = document.getElementById('gladosToast');
+    const toastMsg = document.getElementById('toastMsg');
+    
+    // Annuler le minuteur précédent pour éviter les fermetures prématurées
+    if (toastTimeout) {
+      clearTimeout(toastTimeout);
+      toastTimeout = null;
+    }
+
+    toastMsg.textContent = '[GLaDOS]: ' + msg;
+    toast.classList.add('show');
+
+    toastTimeout = setTimeout(() => {
+      toast.classList.remove('show');
+      toastTimeout = null;
+    }, duration);
+  }
+
+  function hideGLaDOSNotice() {
+    const toast = document.getElementById('gladosToast');
+    if (toastTimeout) {
+      clearTimeout(toastTimeout);
+      toastTimeout = null;
+    }
+    toast.classList.remove('show');
+  }
+
+  // 5. Easter Egg Aperture Science
+  const easterEggs = [
+    "The cake is a lie.",
+    "This was a triumph. I'm making a note here: HUGE SUCCESS.",
+    "It's hard to overstate my satisfaction.",
+    "We do what we must because we can.",
+    "For the good of all of us. Except the ones who are dead.",
+    "Good news. I figured out what that thing you just did was. It was brilliant.",
+    "Remember: The Aperture Science Bring Your Daughter to Work Day is the perfect time to have her tested.",
+    "Here come the test results: You are a horrible person. I'm serious, that's what it says.",
+    "Science isn't about WHY. It's about WHY NOT.",
+    "Now I only want you gone."
+  ];
+  let eggIdx = 0;
+  function triggerEasterEgg() {
+    showGLaDOSNotice(easterEggs[eggIdx % easterEggs.length], 8000);
+    eggIdx++;
+  }
+
+  // 8. Radar Aérien ADS-B Live (Détection des avions basse altitude YQB - Québec)
+  let savedLat = parseFloat(localStorage.getItem('portal_radar_lat'));
+  let savedLon = parseFloat(localStorage.getItem('portal_radar_lon'));
+  // Si les coordonnées en cache correspondent à l'ancien défaut de Montréal (45.5 / -73.65), réinitialiser vers la position de Québec
+  if (savedLat && Math.abs(savedLat - 45.5) < 0.05 && savedLon && Math.abs(savedLon - (-73.65)) < 0.05) {
+    localStorage.removeItem('portal_radar_lat');
+    localStorage.removeItem('portal_radar_lon');
+    savedLat = null;
+    savedLon = null;
+  }
+  let radarLat = savedLat || {{ radar_default_lat }};
+  let radarLon = savedLon || {{ radar_default_lon }};
+  const radarRadius = {{ radar_default_radius_nm }};
+  const radarMaxAlt = {{ radar_max_altitude_ft }};
+  let filterCorridorOnly = (localStorage.getItem('portal_radar_corridor') !== 'false');
+
+  const btnFilterCorridor = document.getElementById('btnFilterCorridor');
+  function updateFilterCorridorBtn() {
+    if (btnFilterCorridor) {
+      btnFilterCorridor.textContent = filterCorridorOnly ? 'Couloir YQB : ACTIF' : 'Tous les vols';
+      btnFilterCorridor.style.borderColor = filterCorridorOnly ? 'var(--portal-orange)' : 'var(--panel-border)';
+      btnFilterCorridor.style.color = filterCorridorOnly ? 'var(--portal-orange)' : 'var(--text-muted)';
+    }
+  }
+  updateFilterCorridorBtn();
+
+  function toggleCorridorFilter() {
+    filterCorridorOnly = !filterCorridorOnly;
+    localStorage.setItem('portal_radar_corridor', filterCorridorOnly ? 'true' : 'false');
+    updateFilterCorridorBtn();
+    fetchRadarPlanes(true);
+  }
+
+  function detectUserLocation() {
+    if (!navigator.geolocation) {
+      showGLaDOSNotice("Géolocalisation non supportée par votre navigateur.", 4000);
+      return;
+    }
+    showGLaDOSNotice("Recherche des coordonnées GPS de votre maison...", 3000);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        radarLat = pos.coords.latitude;
+        radarLon = pos.coords.longitude;
+        localStorage.setItem('portal_radar_lat', radarLat.toString());
+        localStorage.setItem('portal_radar_lon', radarLon.toString());
+        showGLaDOSNotice("Radar centré sur votre position GPS : " + radarLat.toFixed(3) + "°, " + radarLon.toFixed(3) + "° !", 5000);
+        const footer = document.getElementById('radarFooterInfo');
+        if (footer) footer.textContent = "Position GPS (" + radarLat.toFixed(2) + "°, " + radarLon.toFixed(2) + "°) // Rayon : " + radarRadius + " NM";
+        fetchRadarPlanes(true);
+      },
+      (err) => {
+        showGLaDOSNotice("Impossible d'accéder au GPS (" + err.message + "). Position par défaut conservée.", 5000);
+      },
+      { timeout: 10000, enableHighAccuracy: true }
+    );
+  }
+
+  const aircraftNames = {
+    // Boeing
+    'B38M': 'Boeing 737 MAX 8',
+    'B39M': 'Boeing 737 MAX 9',
+    'B738': 'Boeing 737-800',
+    'B737': 'Boeing 737',
+    'B739': 'Boeing 737-900',
+    'B732': 'Boeing 737-200',
+    'B752': 'Boeing 757-200',
+    'B763': 'Boeing 767-300',
+    'B772': 'Boeing 777-200',
+    'B77W': 'Boeing 777-300ER',
+    'B788': 'Boeing 787-8 Dreamliner',
+    'B789': 'Boeing 787-9 Dreamliner',
+    'B78X': 'Boeing 787-10 Dreamliner',
+
+    // Airbus
+    'A318': 'Airbus A318',
+    'A319': 'Airbus A319',
+    'A320': 'Airbus A320',
+    'A321': 'Airbus A321',
+    'A20N': 'Airbus A320neo',
+    'A21N': 'Airbus A321neo',
+    'A332': 'Airbus A330-200',
+    'A333': 'Airbus A330-300',
+    'A339': 'Airbus A330-900neo',
+    'A343': 'Airbus A340-300',
+    'A359': 'Airbus A350-900',
+    'A35K': 'Airbus A350-1000',
+    'A388': 'Airbus A380-800',
+    'BCS1': 'Airbus A220-100',
+    'BCS3': 'Airbus A220-300',
+
+    // Bombardier / Canadair / De Havilland Canada
+    'CRJ1': 'Canadair CRJ-100',
+    'CRJ2': 'Canadair CRJ-200',
+    'CRJ7': 'Canadair CRJ-700',
+    'CRJ9': 'Canadair CRJ-900',
+    'CRJX': 'Canadair CRJ-1000',
+    'DH8A': 'Dash 8-100',
+    'DH8B': 'Dash 8-200',
+    'DH8C': 'Dash 8-300',
+    'DH8D': 'Dash 8-400',
+    'DHC6': 'DHC-6 Twin Otter',
+    'DHC2': 'DHC-2 Beaver',
+    'DHC3': 'DHC-3 Otter',
+    'CL30': 'Challenger 300',
+    'CL35': 'Challenger 350',
+    'CL60': 'Challenger 600/650',
+    'GL5T': 'Global 5000',
+    'GL6T': 'Global 6000',
+    'GL7T': 'Global 7500',
+    'GLEX': 'Global Express',
+    'CL2T': 'Canadair CL-215 / CL-415 (Avion-citerne)',
+    'CL41': 'Canadair CL-415',
+
+    // Embraer
+    'E170': 'Embraer 170',
+    'E75L': 'Embraer 175',
+    'E75S': 'Embraer 175',
+    'E190': 'Embraer 190',
+    'E195': 'Embraer 195',
+    'E290': 'Embraer E190-E2',
+    'E295': 'Embraer E195-E2',
+    'E145': 'Embraer ERJ-145',
+    'E135': 'Embraer ERJ-135',
+    'E50P': 'Embraer Phenom 100',
+    'E55P': 'Embraer Phenom 300',
+    'E550': 'Embraer Praetor 600',
+
+    // Beechcraft / Raytheon
+    'PRM1': 'Beechcraft Premier I',
+    'B190': 'Beechcraft 1900D',
+    'BE10': 'King Air 100',
+    'BE20': 'King Air 200',
+    'BE30': 'King Air 300/350',
+    'BE9L': 'King Air 90',
+    'BE55': 'Beechcraft Baron 55',
+    'BE58': 'Beechcraft Baron 58',
+    'BE35': 'Beechcraft Bonanza',
+    'BE36': 'Beechcraft Bonanza 36',
+
+    // Pilatus & Turboprops divers
+    'PC12': 'Pilatus PC-12',
+    'PC24': 'Pilatus PC-24',
+    'SW4': 'Fairchild Swearingen Metro',
+    'AT43': 'ATR 42-300',
+    'AT45': 'ATR 42-500',
+    'AT72': 'ATR 72',
+    'AT75': 'ATR 72-500',
+    'AT76': 'ATR 72-600',
+    'SF34': 'Saab 340',
+    'SB20': 'Saab 2000',
+
+    // Jets d'affaires (Cessna Citation, Learjet, Falcon, Hawker)
+    'C510': 'Cessna Citation Mustang',
+    'C525': 'Cessna CitationJet CJ1',
+    'C25A': 'Cessna Citation CJ2',
+    'C25B': 'Cessna Citation CJ3',
+    'C25C': 'Cessna Citation CJ4',
+    'C550': 'Cessna Citation II / Bravo',
+    'C560': 'Cessna Citation V / Ultra',
+    'C56X': 'Cessna Citation Excel / XLS',
+    'C680': 'Cessna Citation Sovereign',
+    'C700': 'Cessna Citation Longitude',
+    'C750': 'Cessna Citation X',
+    'LJ35': 'Learjet 35',
+    'LJ45': 'Learjet 45',
+    'LJ60': 'Learjet 60',
+    'FA50': 'Dassault Falcon 50',
+    'FA7X': 'Dassault Falcon 7X',
+    'FA8X': 'Dassault Falcon 8X',
+    'F2TH': 'Dassault Falcon 2000',
+    'H25B': 'Hawker 800/850XP',
+
+    // Hélicoptères
+    'B412': 'Bell 412 / CH-146 Griffon',
+    'B429': 'Bell 429 GlobalRanger',
+    'B407': 'Bell 407',
+    'B206': 'Bell 206 JetRanger',
+    'B06': 'Bell 206 JetRanger',
+    'EC30': 'Eurocopter EC130',
+    'EC35': 'Eurocopter EC135',
+    'EC45': 'Eurocopter EC145',
+    'AS50': 'Eurocopter AS350 Écureuil',
+    'AS55': 'Eurocopter AS355 Écureuil 2',
+    'S76': 'Sikorsky S-76',
+    'S92': 'Sikorsky S-92',
+    'H60': 'Sikorsky UH-60 Black Hawk',
+    'CH47': 'Boeing CH-47 Chinook',
+
+    // Cessna & Piper Légers
+    'C150': 'Cessna 150',
+    'C152': 'Cessna 152',
+    'C172': 'Cessna 172 Skyhawk',
+    'C182': 'Cessna 182 Skylane',
+    'C206': 'Cessna 206 Stationair',
+    'C208': 'Cessna 208 Caravan',
+    'C310': 'Cessna 310',
+    'C337': 'Cessna 337 Skymaster',
+    'C402': 'Cessna 402',
+    'C414': 'Cessna 414 Chancellor',
+    'C421': 'Cessna 421 Golden Eagle',
+    'PA28': 'Piper PA-28 Cherokee',
+    'PA31': 'Piper PA-31 Navajo',
+    'PA32': 'Piper PA-32 Saratoga',
+    'PA34': 'Piper PA-34 Seneca',
+    'PA44': 'Piper PA-44 Seminole',
+    'PA46': 'Piper PA-46 Malibu',
+    'PIVI': 'Piper PA-30 Twin Comanche',
+    'PAY2': 'Piper Cheyenne II',
+    'PAY3': 'Piper Cheyenne III',
+    'CLB1': 'Cessna 140 / Aéronef léger',
+    'GLID': 'Planeur / Aéronef léger',
+
+    // Militaire & Cargo
+    'C130': 'Lockheed C-130 Hercules',
+    'C30J': 'Lockheed C-130J Super Hercules',
+    'C17': 'Boeing C-17 Globemaster III',
+    'A400': 'Airbus A400M Atlas',
+    'F18': 'CF-18 Hornet',
+    'CF18': 'CF-18 Hornet'
+  };
+
+  function getAirline(callsign) {
+    if (!callsign) return '';
+    const c = callsign.toUpperCase().trim();
+    if (c.startsWith('ACA')) return 'Air Canada';
+    if (c.startsWith('ROU')) return 'Air Canada Rouge';
+    if (c.startsWith('JZA')) return 'Jazz Aviation (Air Canada Express)';
+    if (c.startsWith('TSC')) return 'Air Transat';
+    if (c.startsWith('WJA')) return 'WestJet';
+    if (c.startsWith('WEN')) return 'WestJet Encore';
+    if (c.startsWith('AFR')) return 'Air France';
+    if (c.startsWith('POE') || c.startsWith('PTR')) return 'Porter Airlines';
+    if (c.startsWith('FLE')) return 'Flair Airlines';
+    if (c.startsWith('SWG')) return 'Sunwing';
+    if (c.startsWith('PVL')) return 'PAL Airlines';
+    if (c.startsWith('LIA')) return 'Air Liaison';
+    if (c.startsWith('PSC')) return 'Pascan Aviation';
+    if (c.startsWith('NRL')) return 'Nolinor';
+    if (c.startsWith('NDL')) return 'Chrono Aviation';
+    if (c.startsWith('CRQ')) return 'Air Creebec';
+    if (c.startsWith('AIT')) return 'Air Inuit';
+    if (c.startsWith('PRO')) return 'Propair';
+    if (c.startsWith('PNO')) return 'Panorama Aviation';
+    if (c.startsWith('VAL')) return 'Panorama Aviation / Valair';
+    if (c.startsWith('GLR')) return 'Central Mountain Air';
+    if (c.startsWith('LSJ')) return 'Sky Jet M.G.';
+    if (c.startsWith('JIA')) return 'PSA Airlines (American Eagle)';
+    if (c.startsWith('RPA')) return 'Republic Airways (American / United)';
+    if (c.startsWith('EDV')) return 'Endeavor Air (Delta Connection)';
+    if (c.startsWith('CFC')) return 'Forces Armées Canadiennes';
+    if (c.startsWith('QUE') || c.startsWith('SAG')) return 'Gouvernement du Québec';
+    if (c.startsWith('SQ')) return 'Sûreté du Québec';
+    if (c.startsWith('CTG')) return 'Gouvernement du Canada';
+    if (c.startsWith('ET') || c.startsWith('EXT')) return 'Exact Air';
+    if (c.startsWith('CJT')) return 'Cargojet Airways';
+    if (c.startsWith('MAL')) return 'Morningstar Air Express (FedEx)';
+    if (c.startsWith('DAL')) return 'Delta Air Lines';
+    if (c.startsWith('AAL')) return 'American Airlines';
+    if (c.startsWith('UAL')) return 'United Airlines';
+    if (c.startsWith('FDX')) return 'FedEx';
+    if (c.startsWith('UPS')) return 'UPS';
+    return '';
+  }
+
+  function getCompass(deg) {
+    if (deg === undefined || deg === null) return '';
+    const dirs = ['Nord ↑', 'Nord-Est ↗', 'Est →', 'Sud-Est ↘', 'Sud ↓', 'Sud-Ouest ↙', 'Ouest ←', 'Nord-Ouest ↖'];
+    const idx = Math.round(deg / 45) % 8;
+    return dirs[idx];
+  }
+
+  function formatPassageTime(timestampMs) {
+    if (!timestampMs) return '';
+    const diffMinutes = Math.max(0, Math.round((Date.now() - timestampMs) / 60000));
+    const d = new Date(timestampMs);
+    const timeStr = d.toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', hour12: false });
+    if (diffMinutes < 1) return 'À l\'instant (' + timeStr + ')';
+    if (diffMinutes < 60) return 'Il y a ' + diffMinutes + ' min (' + timeStr + ')';
+    const hours = Math.floor(diffMinutes / 60);
+    const remMin = diffMinutes % 60;
+    return 'Il y a ' + hours + 'h' + (remMin < 10 ? '0' : '') + remMin + ' (' + timeStr + ')';
+  }
+
+  const cachedFlightRoutes = {};
+  let cachedRadarHistory = [];
+
+  async function fetchFlightRouteAsync(flight) {
+    if (!flight || cachedFlightRoutes[flight]) return;
+    const c = flight.trim().toUpperCase();
+    const aliases = [c];
+    if (c.startsWith('PTR')) aliases.push('POE' + c.slice(3));
+    if (c.startsWith('ROU')) aliases.push('RV' + c.slice(3));
+    if (c.startsWith('JZA')) aliases.push('QK' + c.slice(3));
+    if (c.startsWith('NRL')) aliases.push('N5' + c.slice(3));
+    if (c.startsWith('PSC')) aliases.push('P6' + c.slice(3));
+    if (c.startsWith('PVL')) aliases.push('PB' + c.slice(3));
+
+    for (let i = 0; i < aliases.length; i++) {
+      const cand = aliases[i];
+      try {
+        const res = await fetch('/api/route/' + encodeURIComponent(cand));
+        if (res.ok) {
+          const d = await res.json();
+          const fr = d && d.response && d.response.flightroute ? d.response.flightroute : null;
+          if (fr && fr.origin && (fr.origin.iata_code || fr.origin.icao_code)) {
+            const origCode = fr.origin.iata_code || fr.origin.icao_code;
+            if (origCode && origCode !== 'YQB') {
+              cachedFlightRoutes[flight] = {
+                airline: fr.airline ? fr.airline.name : null,
+                origin: {
+                  code: origCode || '---',
+                  city: (fr.origin ? fr.origin.municipality : null) || 'Origine non déposée',
+                  name: (fr.origin ? fr.origin.name : null) || ''
+                },
+                destination: {
+                  code: 'YQB',
+                  city: 'Québec',
+                  name: 'Aéroport Jean-Lesage'
+                }
+              };
+              fetchRadarPlanes();
+              return;
+            }
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  async function fetchRadarHistoryCount() {
+    const historyCountEl = document.getElementById('radarHistoryCountMini');
+    try {
+      const res = await fetch('/history.json?t=' + Date.now(), {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
+      });
+      if (res.ok) {
+        const history = await res.json();
+        if (Array.isArray(history)) {
+          cachedRadarHistory = history;
+          if (historyCountEl) {
+            historyCountEl.textContent = history.length + ' passage' + (history.length > 1 ? 's' : '') + ' (24h)';
+          }
+          history.forEach(item => {
+            if (item.flight && item.origin) {
+              cachedFlightRoutes[item.flight] = item;
+            }
+          });
+          // Si aucun vol actif n'est affiché actuellement, rafraîchir l'affichage pour afficher le dernier survol
+          const listEl = document.getElementById('radarPlanesList');
+          if (listEl && listEl.getAttribute('data-is-live') !== 'true') {
+            renderRadarDashboard([]);
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function renderPlaneCard(item, isLive) {
+    const flight = (item.flight || item.registration || item.hex || 'Inconnu').trim();
+    const typeCode = (item.type || item.t || '').toUpperCase().trim();
+    const typeName = item.typeName || aircraftNames[typeCode] || (typeCode ? ('Type ' + typeCode) : 'Aéronef civil');
+    const airline = item.airline || getAirline(flight);
+    const reg = (item.registration || item.r || '').trim();
+
+    const track = item.track !== undefined && item.track !== null ? Math.round(item.track) : null;
+    const rotateDeg = track !== null ? track : 0;
+    const compass = item.compass || (track !== null ? getCompass(track) : '');
+
+    // Altitude
+    let altFt = 0;
+    let altM = 0;
+    let rateBadge = '';
+    if (isLive) {
+      altFt = typeof item.alt_baro === 'number' ? item.alt_baro : 0;
+      altM = Math.round(altFt * 0.3048);
+      if (item.baro_rate < -200) {
+        rateBadge = '<span class="plane-badge badge-descending">↘️ Descente</span>';
+      } else if (item.baro_rate > 200) {
+        rateBadge = '<span class="plane-badge badge-climbing">↗️ Montée</span>';
+      } else {
+        rateBadge = '<span class="plane-badge badge-level">➡️ Palier</span>';
+      }
+    } else {
+      altFt = typeof item.min_alt_ft === 'number' ? item.min_alt_ft : 0;
+      altM = typeof item.min_alt_m === 'number' ? item.min_alt_m : Math.round(altFt * 0.3048);
+      rateBadge = '<span class="plane-badge badge-descending">🎯 Alt. min</span>';
+    }
+
+    // Distance & Vitesse
+    const distKm = isLive 
+      ? (item.dst ? (item.dst * 1.852).toFixed(1) : '?')
+      : (item.closest_dist_km !== undefined ? item.closest_dist_km : '?');
+    const speedKmh = isLive
+      ? (item.gs ? Math.round(item.gs * 1.852) : null)
+      : (item.max_speed_kmh || null);
+
+    // Liens FR24 & Radar ADS-B
+    let fr24Url = '';
+    if (reg) {
+      fr24Url = 'https://www.flightradar24.com/data/aircraft/' + encodeURIComponent(reg.toLowerCase());
+    } else if (/^[a-zA-Z]{2,3}\d+/i.test(flight)) {
+      fr24Url = 'https://www.flightradar24.com/data/flights/' + encodeURIComponent(flight.toLowerCase());
+    } else {
+      fr24Url = 'https://www.flightradar24.com/data/aircraft/' + encodeURIComponent(flight.toLowerCase());
+    }
+    const hex = item.hex || '';
+    const liveRadarUrl = hex ? ('https://globe.adsb.lol/?icao=' + encodeURIComponent(hex)) : fr24Url;
+
+    // Récupération de l'origine
+    let route = item.origin ? { origin: item.origin, destination: item.destination } : cachedFlightRoutes[flight];
+    if (!route && isLive) {
+      fetchFlightRouteAsync(flight);
+    }
+
+    let originCity = 'Vol local / Régional';
+    let originCode = 'VFR';
+    let destCity = 'Québec';
+    let destCode = 'YQB';
+
+    if (route && route.origin) {
+      originCity = route.origin.city || (route.origin.name || 'Origine inconnue');
+      originCode = route.origin.code || '---';
+      if (route.destination) {
+        destCity = route.destination.city || 'Québec';
+        destCode = route.destination.code || 'YQB';
+      }
+    } else if (flight.startsWith('CF') || flight.startsWith('CG') || flight.startsWith('C-') || (flight.length === 5 && flight[0] === 'C')) {
+      originCity = 'Aviation civile / Privée';
+      originCode = 'VFR';
+    }
+
+    const passageLabel = isLive 
+      ? '<span style="color: #4ade80; font-weight: 800; font-family: var(--mono); font-size: 0.72rem; display: flex; align-items: center; gap: 0.35rem;"><span class="radar-pulse-dot" style="width: 7px; height: 7px;"></span>EN APPROCHE</span>'
+      : '<span style="color: #ff9d42; font-weight: 800; font-family: var(--mono); font-size: 0.72rem;">' + formatPassageTime(item.last_seen || item.first_seen) + '</span>';
+
+    return `
+      <div class="plane-item">
+        <div class="plane-header">
+          <div class="plane-flight">
+            <span style="display: inline-block; transform: rotate(` + rotateDeg + `deg); transition: transform 0.5s; font-size: 1.15rem;" title="Cap ` + (track || '') + `°">✈️</span>
+            <span>` + flight + `</span>
+            ` + (airline ? '<span style="font-size: 0.74rem; color: var(--portal-orange); font-weight: normal;">• ' + airline + '</span>' : '') + `
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.45rem;">
+            ` + passageLabel + `
+            <div style="display: flex; gap: 0.25rem;">
+              <a href="` + liveRadarUrl + `" target="_blank" class="btn btn-dark" style="padding: 0.2rem 0.45rem; font-size: 0.68rem; color: var(--portal-orange); border-color: rgba(255, 115, 0, 0.4);" title="Suivre la trace en direct sur le radar ADS-B">📡 Radar ↗</a>
+              <a href="` + fr24Url + `" target="_blank" class="btn btn-dark" style="padding: 0.2rem 0.45rem; font-size: 0.68rem;" title="Fiche sur Flightradar24">FR24 ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- HERO 1 : TYPE D'AVION (Point clé Dashboard) -->
+        <div class="plane-hero-type">
+          <span class="type-label">✈️ TYPE D'APPAREIL :</span>
+          <div class="type-title">
+            ` + typeName + `
+            ` + (reg ? '<span class="type-reg">(' + reg + ')</span>' : (typeCode ? '<span class="type-reg">[' + typeCode + ']</span>' : '')) + `
+          </div>
+        </div>
+
+        <!-- HERO 2 : ORIGINE DU VOL (Point clé Dashboard) -->
+        <div class="plane-hero-origin">
+          <div class="origin-top-label">
+            <span>🛫 PROVENANCE / ORIGINE</span>
+            <span>🛬 DESTINATION</span>
+          </div>
+          <div class="origin-route-row">
+            <div class="origin-cell">
+              <span class="origin-city">` + originCity + `</span>
+              <span class="origin-code">` + originCode + `</span>
+            </div>
+            <span class="route-arrow-icon">➔</span>
+            <div class="origin-cell">
+              <span class="origin-city">` + destCity + `</span>
+              <span class="dest-code">` + destCode + `</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- DÉTAILS DE VOL -->
+        <div class="plane-details">
+          <span>📏 <strong>` + altFt.toLocaleString() + ` ft</strong> (` + altM.toLocaleString() + ` m)</span>
+          ` + rateBadge + `
+          ` + (speedKmh ? '<span>⚡ <strong>' + speedKmh + ' km/h</strong></span>' : '') + `
+          <span>📍 <strong>` + distKm + ` km</strong> ` + (compass ? '(' + compass + ')' : '') + `</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderRadarDashboard(filteredPlanes) {
+    const listEl = document.getElementById('radarPlanesList');
+    if (!listEl) return;
+
+    if (filteredPlanes && filteredPlanes.length > 0) {
+      listEl.setAttribute('data-is-live', 'true');
+      let html = '';
+      filteredPlanes.slice(0, 2).forEach(p => {
+        html += renderPlaneCard(p, true);
+      });
+      listEl.innerHTML = html;
+      return;
+    }
+
+    // Aucun avion actif en direct : Afficher le ciel dégagé + le dernier passage détecté
+    listEl.setAttribute('data-is-live', 'false');
+    if (cachedRadarHistory && cachedRadarHistory.length > 0) {
+      const lastFlight = cachedRadarHistory[0];
+      const timeAgo = formatPassageTime(lastFlight.last_seen || lastFlight.first_seen);
+      let html = `
+        <div style="background: rgba(34, 197, 94, 0.08); border: 1px solid rgba(34, 197, 94, 0.25); border-radius: 5px; padding: 0.45rem 0.65rem; display: flex; align-items: center; justify-content: space-between; font-size: 0.76rem;">
+          <span style="color: #4ade80; font-weight: bold; display: flex; align-items: center; gap: 0.35rem;">🟢 Ciel dégagé en ce moment (0 avion en vol)</span>
+          <span style="color: var(--text-muted); font-size: 0.7rem; font-family: var(--mono);">Couloir Château-Richer</span>
+        </div>
+        <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--portal-orange); font-family: var(--mono); font-weight: bold; margin-top: 0.25rem; display: flex; align-items: center; justify-content: space-between;">
+          <span>🕒 DERNIER AVION DÉTECTÉ :</span>
+          <span style="color: #cbd5e1; font-weight: normal; font-size: 0.7rem;">` + timeAgo + `</span>
+        </div>
+      `;
+      html += renderPlaneCard(lastFlight, false);
+      listEl.innerHTML = html;
+    } else {
+      listEl.innerHTML = `
+        <div style="text-align: center; padding: 1rem 0.6rem; background: #0c1017; border: 1px dashed var(--panel-border); border-radius: 5px; font-size: 0.78rem; color: var(--text-muted);">
+          ☁️ Ciel dégagé dans le couloir d'approche (En attente du premier passage)
+        </div>
+      `;
+    }
+  }
+
+  let isFetchingRadar = false;
+  let lastRadarFetch = 0;
+  async function fetchRadarPlanes(manual = false) {
+    const listEl = document.getElementById('radarPlanesList');
+    const statusEl = document.getElementById('radarStatusText');
+    const liveCountEl = document.getElementById('radarLiveCountMini');
+    if (!listEl) return;
+
+    const now = Date.now();
+    if (manual && (now - lastRadarFetch < 4000)) {
+      showGLaDOSNotice("Radar actualisé récemment. Patientez un instant...", 2500);
+      return;
+    }
+    if (isFetchingRadar) return;
+    isFetchingRadar = true;
+    lastRadarFetch = now;
+
+    if (manual && statusEl) statusEl.textContent = 'Actualisation...';
+
+    try {
+      const url = '/api/radar/' + radarLat.toFixed(4) + '/' + radarLon.toFixed(4) + '/' + radarRadius;
+      const res = await fetch(url);
+      
+      if (res.status === 429) {
+        if (statusEl) statusEl.textContent = 'Pause 20s (anti-flood)';
+        return;
+      }
+      if (!res.ok) {
+        if (listEl.children.length > 0) {
+          if (statusEl) statusEl.textContent = 'Pause (' + res.status + ')';
+          return;
+        }
+        throw new Error('HTTP ' + res.status);
+      }
+      const data = await res.json();
+      const rawPlanes = data.ac || [];
+
+      const YQB_LON = -71.3933; // Longitude du seuil des pistes de YQB
+
+      // Filtrer basse altitude (< radarMaxAlt ft) et non au sol
+      let filtered = rawPlanes.filter(p => {
+        if (!p.alt_baro || p.alt_baro === 'ground') return false;
+        if (p.alt_baro > radarMaxAlt) return false;
+
+        if (filterCorridorOnly) {
+          if (p.lat === undefined || p.lat === null || p.lon === undefined || p.lon === null) return false;
+          if (p.lat < (radarLat - 0.005)) return false;
+          if (p.lon < YQB_LON) return false;
+          if (p.track !== undefined && p.track !== null && !(p.track >= 180 && p.track <= 295)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => (a.dst || 999) - (b.dst || 999));
+
+      if (liveCountEl) {
+        liveCountEl.textContent = filtered.length + ' vol' + (filtered.length > 1 ? 's' : '') + ' actif' + (filtered.length > 1 ? 's' : '');
+        liveCountEl.style.color = filtered.length > 0 ? '#ff9d42' : '#4ade80';
+      }
+
+      if (statusEl) {
+        statusEl.textContent = filtered.length > 0 
+          ? filtered.length + ' en approche'
+          : 'Ciel dégagé';
+      }
+
+      renderRadarDashboard(filtered);
+
+    } catch (e) {
+      if (statusEl) statusEl.textContent = 'Erreur radar';
+      listEl.innerHTML = `
+        <div style="padding: 0.8rem; background: #0c1017; border: 1px solid var(--panel-border); border-radius: 4px; font-size: 0.75rem; color: #f87171; text-align: center;">
+          ⚠️ Impossible de contacter le radar ADS-B (` + e.message + `).
+        </div>
+      `;
+    } finally {
+      isFetchingRadar = false;
+    }
+  }
+
+  // 9. Télémétrie Système Aperture en direct (CPU, RAM, Disque, Temp, Uptime, Pics & Graphiques)
+  let selectedTimeRange = localStorage.getItem('portal_telemetry_range') || '1h';
+  let isTelemetryChartOpen = (localStorage.getItem('portal_telemetry_chart_open') === 'true');
+  let globalTelemetryHistory = [];
+  let lastTelemetryStats = null;
+
+  function selectTelemetryRange(range) {
+    selectedTimeRange = range;
+    localStorage.setItem('portal_telemetry_range', range);
+    document.querySelectorAll('#rangeBtnGroup .range-btn').forEach(btn => {
+      if (btn.getAttribute('data-range') === range) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+    updateTelemetryPeaksAndChart();
+  }
+
+  function toggleTelemetryChart() {
+    isTelemetryChartOpen = !isTelemetryChartOpen;
+    localStorage.setItem('portal_telemetry_chart_open', isTelemetryChartOpen ? 'true' : 'false');
+    const panel = document.getElementById('telemetryChartPanel');
+    const btn = document.getElementById('btnToggleChart');
+    const arrow = document.getElementById('chartToggleArrow');
+    if (panel) panel.classList.toggle('show', isTelemetryChartOpen);
+    if (btn) btn.classList.toggle('active', isTelemetryChartOpen);
+    if (arrow) arrow.textContent = isTelemetryChartOpen ? '▴' : '▾';
+    if (isTelemetryChartOpen) {
+      updateTelemetryPeaksAndChart();
+    }
+  }
+
+  function formatTimeHHMM(sec) {
+    if (!sec) return '';
+    const d = new Date(sec * 1000);
+    return d.toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+
+  function formatTimeHHMMSS(sec) {
+    if (!sec) return '';
+    const d = new Date(sec * 1000);
+    return d.toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  }
+
+  async function fetchTelemetryHistory() {
+    try {
+      const res = await fetch('/telemetry_history.json?t=' + Date.now(), {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          globalTelemetryHistory = data;
+          updateTelemetryPeaksAndChart();
+        }
+      }
+    } catch (e) {}
+  }
+
+  function updateTelemetryPeaksAndChart() {
+    const rangeSecMap = { '15m': 900, '1h': 3600, '6h': 21600, '24h': 86400 };
+    const rangeLabelMap = {
+      '15m': 'Dernières 15 minutes',
+      '1h': 'Dernière heure',
+      '6h': 'Dernières 6 heures',
+      '24h': 'Dernières 24 heures'
+    };
+    const duration = rangeSecMap[selectedTimeRange] || 3600;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const cutoff = nowSec - duration;
+
+    const rangeLabelEl = document.getElementById('chartRangeLabel');
+    if (rangeLabelEl) rangeLabelEl.textContent = rangeLabelMap[selectedTimeRange] || 'Dernière heure';
+
+    // Filtrer les points dans la plage temporelle demandée
+    const points = globalTelemetryHistory.filter(p => p.t >= cutoff);
+
+    let peakCpu = null;
+    let peakTemp = null;
+    let peakRam = null;
+
+    if (points.length > 0) {
+      peakCpu = points.reduce((max, p) => (p.cpu > max.cpu ? p : max), points[0]);
+      const validTemps = points.filter(p => p.temp != null);
+      if (validTemps.length > 0) {
+        peakTemp = validTemps.reduce((max, p) => (p.temp > max.temp ? p : max), validTemps[0]);
+      }
+      peakRam = points.reduce((max, p) => (p.ram > max.ram ? p : max), points[0]);
+    } else if (lastTelemetryStats && lastTelemetryStats.peaks && lastTelemetryStats.peaks[selectedTimeRange]) {
+      const pData = lastTelemetryStats.peaks[selectedTimeRange];
+      if (pData.cpu) peakCpu = { cpu: pData.cpu.val, t: pData.cpu.t };
+      if (pData.temp) peakTemp = { temp: pData.temp.val, t: pData.temp.t };
+      if (pData.ram) peakRam = { ram: pData.ram.val, mb: pData.ram.mb, t: pData.ram.t };
+    }
+
+    // Affichage des pics dans le ruban
+    const peakCpuVal = document.getElementById('peakCpuVal');
+    const peakCpuTime = document.getElementById('peakCpuTime');
+    const peakTempVal = document.getElementById('peakTempVal');
+    const peakTempTime = document.getElementById('peakTempTime');
+    const peakRamVal = document.getElementById('peakRamVal');
+    const peakRamTime = document.getElementById('peakRamTime');
+
+    if (peakCpuVal) peakCpuVal.textContent = peakCpu ? (peakCpu.cpu.toFixed(1) + '%') : '--%';
+    if (peakCpuTime) peakCpuTime.textContent = (peakCpu && peakCpu.t) ? ('(à ' + formatTimeHHMM(peakCpu.t) + ')') : '';
+
+    if (peakTempVal) peakTempVal.textContent = (peakTemp && peakTemp.temp != null) ? (peakTemp.temp.toFixed(1) + '°C') : '--°C';
+    if (peakTempTime) peakTempTime.textContent = (peakTemp && peakTemp.t) ? ('(à ' + formatTimeHHMM(peakTemp.t) + ')') : '';
+
+    if (peakRamVal) peakRamVal.textContent = peakRam ? (peakRam.ram.toFixed(1) + '%' + (peakRam.mb ? ' • ' + (peakRam.mb / 1024).toFixed(1) + ' Go' : '')) : '--%';
+    if (peakRamTime) peakRamTime.textContent = (peakRam && peakRam.t) ? ('(à ' + formatTimeHHMM(peakRam.t) + ')') : '';
+
+    // Mettre à jour les max dans la légende du graphique
+    const legCpu = document.getElementById('chartLegCpuMax');
+    const legTemp = document.getElementById('chartLegTempMax');
+    const legRam = document.getElementById('chartLegRamMax');
+    if (legCpu && peakCpu) legCpu.textContent = 'Pic ' + peakCpu.cpu.toFixed(1) + '%';
+    if (legTemp && peakTemp && peakTemp.temp != null) legTemp.textContent = 'Pic ' + peakTemp.temp.toFixed(1) + '°C';
+    if (legRam && peakRam) legRam.textContent = 'Pic ' + peakRam.ram.toFixed(1) + '%';
+
+    // Rendu du graphique SVG si ouvert
+    if (isTelemetryChartOpen) {
+      renderTelemetryChartSvg(points, cutoff, nowSec, peakCpu, peakTemp, peakRam);
+    }
+  }
+
+  function renderTelemetryChartSvg(points, cutoff, nowSec, peakCpu, peakTemp, peakRam) {
+    const container = document.getElementById('svgChartContainer');
+    if (!container) return;
+
+    if (!points || points.length === 0) {
+      container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);font-family:var(--mono);font-size:0.75rem;">Collecte des premiers points en cours...</div>';
+      return;
+    }
+
+    const W = 1000;
+    const H = 180;
+    const padL = 45;
+    const padR = 25;
+    const padT = 15;
+    const padB = 25;
+    const chartW = W - padL - padR;
+    const chartH = H - padT - padB;
+    const timeSpan = Math.max(60, nowSec - cutoff);
+
+    // Fonction de coordonnées X et Y
+    function getX(t) {
+      const ratio = Math.max(0, Math.min(1, (t - cutoff) / timeSpan));
+      return padL + (ratio * chartW);
+    }
+    function getYPct(val) {
+      const v = Math.max(0, Math.min(100, val || 0));
+      return padT + (chartH * (1.0 - (v / 100.0)));
+    }
+    function getYTemp(c) {
+      // Échelle température de 20°C à 80°C
+      const v = Math.max(20, Math.min(80, c != null ? c : 40));
+      return padT + (chartH * (1.0 - ((v - 20) / 60.0)));
+    }
+
+    // Lignes de grille horizontales (0%, 25%, 50%, 75%, 100%)
+    let gridSvg = '';
+    const gridSteps = [0, 25, 50, 75, 100];
+    gridSteps.forEach(step => {
+      const y = getYPct(step);
+      gridSvg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (padL + chartW) + '" y2="' + y + '" stroke="rgba(255,255,255,0.05)" stroke-dasharray="3,4" />';
+      gridSvg += '<text x="' + (padL - 8) + '" y="' + (y + 3) + '" fill="#64748b" font-family="var(--mono)" font-size="9" text-anchor="end">' + step + '%</text>';
+    });
+
+    // Lignes et labels verticaux pour le temps (5 repères)
+    let timeAxisSvg = '';
+    for (let i = 0; i <= 4; i++) {
+      const t = cutoff + (timeSpan * (i / 4));
+      const x = padL + (chartW * (i / 4));
+      timeAxisSvg += '<line x1="' + x + '" y1="' + padT + '" x2="' + x + '" y2="' + (padT + chartH) + '" stroke="rgba(255,255,255,0.03)" />';
+      timeAxisSvg += '<text x="' + x + '" y="' + (H - 6) + '" fill="#64748b" font-family="var(--mono)" font-size="9" text-anchor="middle">' + formatTimeHHMM(t) + '</text>';
+    }
+
+    // Construction des chemins SVG (CPU, Temp, RAM)
+    let pathCpu = '';
+    let pathRam = '';
+    let pathTemp = '';
+
+    points.forEach((p, idx) => {
+      const x = getX(p.t).toFixed(1);
+      const yCpu = getYPct(p.cpu).toFixed(1);
+      const yRam = getYPct(p.ram).toFixed(1);
+      const yTemp = getYTemp(p.temp).toFixed(1);
+
+      if (idx === 0) {
+        pathCpu += 'M ' + x + ' ' + yCpu;
+        pathRam += 'M ' + x + ' ' + yRam;
+        pathTemp += 'M ' + x + ' ' + yTemp;
+      } else {
+        pathCpu += ' L ' + x + ' ' + yCpu;
+        pathRam += ' L ' + x + ' ' + yRam;
+        pathTemp += ' L ' + x + ' ' + yTemp;
+      }
+    });
+
+    // Marqueurs de pics (glowing dots)
+    let peaksMarkersSvg = '';
+    if (peakCpu) {
+      const px = getX(peakCpu.t).toFixed(1);
+      const py = getYPct(peakCpu.cpu).toFixed(1);
+      peaksMarkersSvg += '<circle cx="' + px + '" cy="' + py + '" r="5" fill="#00d2ff" stroke="#ffffff" stroke-width="2"><title>Pic CPU: ' + peakCpu.cpu.toFixed(1) + '%</title></circle>';
+    }
+    if (peakTemp && peakTemp.temp != null) {
+      const px = getX(peakTemp.t).toFixed(1);
+      const py = getYTemp(peakTemp.temp).toFixed(1);
+      peaksMarkersSvg += '<circle cx="' + px + '" cy="' + py + '" r="5" fill="#ff7700" stroke="#ffffff" stroke-width="2"><title>Pic Temp: ' + peakTemp.temp.toFixed(1) + '°C</title></circle>';
+    }
+    if (peakRam) {
+      const px = getX(peakRam.t).toFixed(1);
+      const py = getYPct(peakRam.ram).toFixed(1);
+      peaksMarkersSvg += '<circle cx="' + px + '" cy="' + py + '" r="5" fill="#10b981" stroke="#ffffff" stroke-width="2"><title>Pic RAM: ' + peakRam.ram.toFixed(1) + '%</title></circle>';
+    }
+
+    // Assemblage SVG complet avec zone interactive de survol
+    container.innerHTML = `
+      <svg viewBox="0 0 ` + W + ` ` + H + `" preserveAspectRatio="none">
+        ` + gridSvg + `
+        ` + timeAxisSvg + `
+        <!-- Courbe RAM (Verte) -->
+        <path d="` + pathRam + `" fill="none" stroke="#10b981" stroke-width="2" opacity="0.85" stroke-linejoin="round" />
+        <!-- Courbe Température (Orange) -->
+        <path d="` + pathTemp + `" fill="none" stroke="#ff7700" stroke-width="2" opacity="0.9" stroke-linejoin="round" />
+        <!-- Courbe CPU (Cyan Portal) -->
+        <path d="` + pathCpu + `" fill="none" stroke="#00d2ff" stroke-width="2.5" opacity="1" stroke-linejoin="round" />
+        <!-- Points de pics -->
+        ` + peaksMarkersSvg + `
+        <!-- Ligne de curseur interactive -->
+        <line id="chartCursorLine" x1="0" y1="` + padT + `" x2="0" y2="` + (padT + chartH) + `" stroke="#f5a623" stroke-width="1.5" stroke-dasharray="2,2" opacity="0" pointer-events="none" />
+        <!-- Zone réceptrice transparente pour le survol souris -->
+        <rect x="` + padL + `" y="` + padT + `" width="` + chartW + `" height="` + chartH + `" fill="transparent" id="chartHoverOverlay" style="cursor: crosshair;" />
+      </svg>
+    `;
+
+    // Gestion interactive du survol
+    const overlay = document.getElementById('chartHoverOverlay');
+    const cursorLine = document.getElementById('chartCursorLine');
+    const tooltip = document.getElementById('chartTooltip');
+
+    if (overlay && cursorLine && tooltip) {
+      overlay.addEventListener('mousemove', (e) => {
+        const rect = overlay.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const ratio = Math.max(0, Math.min(1, mouseX / rect.width));
+        const hoverT = cutoff + (ratio * timeSpan);
+
+        // Trouver le point le plus proche
+        let closest = points[0];
+        let minDiff = Math.abs(points[0].t - hoverT);
+        for (let i = 1; i < points.length; i++) {
+          const diff = Math.abs(points[i].t - hoverT);
+          if (diff < minDiff) {
+            minDiff = diff;
+            closest = points[i];
+          }
+        }
+
+        if (closest) {
+          const svgX = getX(closest.t);
+          cursorLine.setAttribute('x1', svgX);
+          cursorLine.setAttribute('x2', svgX);
+          cursorLine.setAttribute('opacity', '1');
+
+          const timeFormatted = formatTimeHHMMSS(closest.t);
+          const ramGb = closest.mb ? ((closest.mb / 1024).toFixed(1) + ' Go') : (closest.ram.toFixed(1) + '%');
+          tooltip.innerHTML = '<strong>[' + timeFormatted + ']</strong> &nbsp; ' +
+            '<span style="color:#00d2ff;">CPU: ' + closest.cpu.toFixed(1) + '%</span> &nbsp;•&nbsp; ' +
+            '<span style="color:#ff7700;">Temp: ' + (closest.temp != null ? closest.temp.toFixed(1) + '°C' : '--') + '</span> &nbsp;•&nbsp; ' +
+            '<span style="color:#10b981;">RAM: ' + closest.ram.toFixed(1) + '% (' + ramGb + ')</span>';
+        }
+      });
+
+      overlay.addEventListener('mouseleave', () => {
+        cursorLine.setAttribute('opacity', '0');
+        tooltip.textContent = 'Survolez le graphique pour explorer les valeurs horodatées.';
+      });
+    }
+  }
+
+  function renderScheduledJobs(jobs) {
+    const container = document.getElementById('cronJobsGrid');
+    const countBadge = document.getElementById('cronJobsCount');
+    if (!container) return;
+
+    if (!jobs || !Array.isArray(jobs) || jobs.length === 0) {
+      container.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-family: var(--mono); font-size: 0.85rem;">
+          AUCUNE TÂCHE PLANIFIÉE DÉTECTÉE DANS CRONTAB / LUCKYBACKUP / DUPLICATI
+        </div>
+      `;
+      if (countBadge) countBadge.textContent = '0 TÂCHE';
+      return;
+    }
+
+    if (countBadge) {
+      countBadge.textContent = `${jobs.length} TÂCHE${jobs.length > 1 ? 'S' : ''} ACTIVE${jobs.length > 1 ? 'S' : ''}`;
+    }
+
+    let cardsHtml = '';
+    jobs.forEach(job => {
+      const isOrange = job.color === 'orange';
+      const isCyan = job.color === 'cyan';
+      const badgeClass = isOrange ? 'badge-orange' : (isCyan ? 'badge-cyan' : 'badge-blue');
+      const timeColor = isOrange ? 'var(--portal-orange)' : (isCyan ? '#38bdf8' : 'var(--portal-blue)');
+      const borderColor = isOrange ? 'rgba(255, 115, 0, 0.3)' : (isCyan ? 'rgba(56, 189, 248, 0.3)' : 'rgba(0, 162, 255, 0.3)');
+      const glowBg = isOrange ? 'rgba(255, 115, 0, 0.04)' : (isCyan ? 'rgba(56, 189, 248, 0.04)' : 'rgba(0, 162, 255, 0.04)');
+      const escapedCmd = (job.command || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
+      cardsHtml += `
+        <div class="cron-card" style="border-color: ${borderColor}; background: ${glowBg};">
+          <div class="cron-card-header">
+            <div class="cron-badges-wrap">
+              <span class="cron-badge ${badgeClass}">${job.icon || '🕒'} ${job.badge || 'CRON'}</span>
+              <span class="cron-source">${job.source || ''}</span>
+            </div>
+            <div class="cron-time-tag" style="color: ${timeColor}; border-color: ${borderColor};">
+              <span>⏰</span> ${job.time_str || '--:--'}
+            </div>
+          </div>
+
+          <h3 class="cron-title">${job.name || 'Tâche planifiée'}</h3>
+          <p class="cron-desc">${job.description || ''}</p>
+
+          <div class="cron-meta">
+            <div class="cron-freq">
+              <span>📅</span>
+              <span>${job.frequency || job.schedule_expr || 'Planifié'}</span>
+            </div>
+            <div class="cron-status-pill">
+              <span class="cron-pulse-dot"></span>
+              <span>ACTIF</span>
+            </div>
+          </div>
+
+          ${job.command ? `
+            <div class="cron-cmd-box">
+              <code class="cron-cmd-text" title="${job.command}">${job.command}</code>
+              <button class="copy-icon-btn" onclick="copyData('${escapedCmd}', 'Commande copiée !')" title="Copier la commande">📋</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    });
+
+    container.innerHTML = cardsHtml;
+  }
+
+  async function fetchSystemTelemetry() {
+    try {
+      const res = await fetch('/system_stats.json?t=' + Date.now(), {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
+      });
+      if (!res.ok) return;
+      const stats = await res.json();
+      lastTelemetryStats = stats;
+
+      // CPU %
+      const cpuPct = stats.cpu_percent !== undefined ? stats.cpu_percent : 0;
+      const cpuEl = document.getElementById('telemCpuVal');
+      const cpuBar = document.getElementById('telemCpuBar');
+      if (cpuEl) cpuEl.textContent = cpuPct.toFixed(1) + '%';
+      if (cpuBar) {
+        cpuBar.style.width = Math.min(100, Math.max(0, cpuPct)) + '%';
+        cpuBar.style.background = cpuPct > 80 ? '#ef4444' : (cpuPct > 50 ? 'var(--aperture-yellow)' : 'var(--portal-blue)');
+      }
+
+      // Température CPU
+      const tempC = stats.cpu_temp !== undefined ? stats.cpu_temp : 0;
+      const tempEl = document.getElementById('telemTempVal');
+      const tempBar = document.getElementById('telemTempBar');
+      if (tempEl) tempEl.textContent = tempC.toFixed(1) + '°C';
+      if (tempBar) {
+        const tempPct = Math.min(100, Math.max(0, ((tempC - 25) / 60) * 100));
+        tempBar.style.width = tempPct + '%';
+        tempBar.style.background = tempC > 70 ? '#ef4444' : (tempC > 55 ? 'var(--portal-orange)' : 'var(--portal-blue)');
+      }
+
+      // RAM
+      if (stats.memory) {
+        const memUsedGb = (stats.memory.used_mb / 1024).toFixed(1);
+        const memTotGb = (stats.memory.total_mb / 1024).toFixed(1);
+        const memPct = stats.memory.percent || 0;
+        const ramEl = document.getElementById('telemRamVal');
+        const ramBar = document.getElementById('telemRamBar');
+        if (ramEl) ramEl.textContent = memUsedGb + ' / ' + memTotGb + ' Go (' + memPct + '%)';
+        if (ramBar) ramBar.style.width = Math.min(100, memPct) + '%';
+      }
+
+      // Disque SSD
+      if (stats.disk) {
+        const diskUsedGb = stats.disk.used_gb ? stats.disk.used_gb.toFixed(0) : '0';
+        const diskTotGb = stats.disk.total_gb ? stats.disk.total_gb.toFixed(0) : '0';
+        const diskPct = stats.disk.percent || 0;
+        const diskEl = document.getElementById('telemDiskVal');
+        const diskBar = document.getElementById('telemDiskBar');
+        if (diskEl) diskEl.textContent = diskUsedGb + ' / ' + diskTotGb + ' Go (' + diskPct + '%)';
+        if (diskBar) diskBar.style.width = Math.min(100, diskPct) + '%';
+      }
+
+      // Volumes de stockage /mnt
+      if (stats.mounts && Array.isArray(stats.mounts)) {
+        const mntGrid = document.getElementById('mntItemsGrid');
+        const mntSummary = document.getElementById('mntTotalSummary');
+        if (mntGrid) {
+          let totalPoolUsed = 0;
+          let totalPoolSize = 0;
+          let cardsHtml = '';
+
+          stats.mounts.forEach(m => {
+            totalPoolUsed += m.used_gb;
+            totalPoolSize += m.total_gb;
+            const pct = Math.min(100, Math.max(0, m.percent || 0));
+            const barColor = pct >= 90 ? '#ef4444' : (pct >= 75 ? 'var(--aperture-yellow)' : 'var(--portal-blue)');
+            const pctColor = pct >= 90 ? '#ef4444' : (pct >= 75 ? '#f5a623' : '#38bdf8');
+
+            cardsHtml += `
+              <div class="telem-item" style="min-width: 150px; background: rgba(255,255,255,0.02); padding: 6px 10px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.06);" title="${m.path} : ${m.used_str} utilisés sur ${m.total_str} (${pct}%) — Espace libre : ${m.free_str}">
+                <div class="telem-header" style="font-size: 0.68rem; margin-bottom: 3px;">
+                  <span class="telem-label" style="color: #94a3b8; font-weight: 600;">/mnt/${m.name}</span>
+                  <span class="telem-val" style="font-size: 0.72rem; color: #f1f5f9;">${m.used_str} / ${m.total_str}</span>
+                </div>
+                <div class="telem-bar-track" style="height: 5px; background: #141b26;">
+                  <div class="telem-bar-fill" style="width: ${pct}%; background: ${barColor};"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.62rem; color: #64748b; margin-top: 3px;">
+                  <span style="color: ${pctColor}; font-weight: bold;">${pct}%</span>
+                  <span>Libre: ${m.free_str}</span>
+                </div>
+              </div>
+            `;
+          });
+
+          mntGrid.innerHTML = cardsHtml;
+
+          if (mntSummary && totalPoolSize > 0) {
+            const poolPct = ((totalPoolUsed / totalPoolSize) * 100).toFixed(0);
+            const poolUsedTo = (totalPoolUsed / 1024).toFixed(1);
+            const poolSizeTo = (totalPoolSize / 1024).toFixed(1);
+            mntSummary.textContent = `${stats.mounts.length} disques montés • Total : ${poolUsedTo} To / ${poolSizeTo} To (${poolPct}%)`;
+          }
+        }
+      }
+
+      // Uptime & Load
+      const upEl = document.getElementById('telemUptimeVal');
+      const loadEl = document.getElementById('telemLoadVal');
+      if (upEl && stats.uptime) upEl.textContent = stats.uptime;
+      if (loadEl && stats.load_avg) loadEl.textContent = 'Charge : ' + stats.load_avg.join(', ');
+
+      // Statut En-tête
+      const hostStatus = document.getElementById('hostStatus');
+      if (hostStatus) {
+        hostStatus.textContent = 'GLaDOS CORE: ONLINE // CPU ' + Math.round(cpuPct) + '% • RAM ' + Math.round(stats.memory ? stats.memory.percent : 0) + '%';
+      }
+
+      // Tâches planifiées & cron
+      if (stats.scheduled_jobs) {
+        renderScheduledJobs(stats.scheduled_jobs);
+      }
+
+      // Mettre à jour les pics s'ils sont inclus dans stats
+      updateTelemetryPeaksAndChart();
+    } catch (e) {}
+  }
+
+  // Initialisation de la plage sélectionnée et de l'état du panneau
+  selectTelemetryRange(selectedTimeRange);
+  if (isTelemetryChartOpen) {
+    const panel = document.getElementById('telemetryChartPanel');
+    const btn = document.getElementById('btnToggleChart');
+    const arrow = document.getElementById('chartToggleArrow');
+    if (panel) panel.classList.add('show');
+    if (btn) btn.classList.add('active');
+    if (arrow) arrow.textContent = '▴';
+  }
+
+  // Lancer télémétrie et historique des pics
+  fetchSystemTelemetry();
+  fetchTelemetryHistory();
+
+  setInterval(fetchSystemTelemetry, 5000);
+  setInterval(fetchTelemetryHistory, 15000);
+
+  // 12. Surveillance et bascule dynamique de modèles Colibri AI
+  let colibriIsSwitching = false;
+
+  async function fetchColibriStatus(manual = false) {
+    try {
+      const res = await fetch('/api/colibri/status?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('API non joignable');
+      const data = await res.json();
+
+      const pill = document.getElementById('colibriStatusPill');
+      const activeName = document.getElementById('colibriActiveName');
+      const ramUsage = document.getElementById('colibriRamUsage');
+      const cpuUsage = document.getElementById('colibriCpuUsage');
+      const engineState = document.getElementById('colibriEngineState');
+      const transitionAlert = document.getElementById('colibriTransitionAlert');
+      const transitionMsg = document.getElementById('colibriTransitionMsg');
+
+      if (data.switching) {
+        colibriIsSwitching = true;
+        if (pill) {
+          pill.style.background = 'rgba(245, 166, 35, 0.2)';
+          pill.style.color = '#f5a623';
+          pill.style.borderColor = 'rgba(245, 166, 35, 0.5)';
+          pill.textContent = '⏳ BASCULE EN COURS...';
+        }
+        if (transitionAlert) transitionAlert.style.display = 'flex';
+        if (transitionMsg) transitionMsg.textContent = 'Bascule vers ' + (data.switching_target || 'le modèle') + ' en cours... Allocation de la RAM...';
+        if (engineState) {
+          engineState.style.color = '#f5a623';
+          engineState.textContent = 'BASCULE EN COURS';
+        }
+      } else {
+        if (colibriIsSwitching && !data.switching) {
+          colibriIsSwitching = false;
+          showGLaDOSNotice('Modèle Colibri basculé avec succès sur ' + (data.active_model_name || 'le modèle sélectionné') + ' !', 5000);
+        }
+        if (transitionAlert) transitionAlert.style.display = 'none';
+        const btnUnload = document.getElementById('btnColibriUnload');
+        if (data.online) {
+          if (pill) {
+            pill.style.background = 'rgba(16, 185, 129, 0.15)';
+            pill.style.color = '#10b981';
+            pill.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+            pill.textContent = '● EN LIGNE';
+          }
+          if (btnUnload) btnUnload.style.display = 'inline-flex';
+        } else {
+          if (pill) {
+            pill.style.background = 'rgba(56, 189, 248, 0.15)';
+            pill.style.color = '#38bdf8';
+            pill.style.borderColor = 'rgba(56, 189, 248, 0.4)';
+            pill.textContent = '💤 EN VEILLE (VRAM LIBRE)';
+          }
+          if (btnUnload) btnUnload.style.display = 'none';
+        }
+        if (engineState) {
+          engineState.style.color = data.online ? '#10b981' : '#38bdf8';
+          engineState.textContent = data.online ? 'OPÉRATIONNEL' : 'EN VEILLE (GPU PLEX DISPONIBLE)';
+        }
+      }
+
+      if (activeName) {
+        if (data.online && data.active_model_name) {
+          activeName.textContent = data.active_model_name;
+        } else {
+          activeName.textContent = 'Aucun (En veille - VRAM libre)';
+        }
+      }
+      if (ramUsage) {
+        ramUsage.textContent = data.online ? ((data.engine_rss_gb ? data.engine_rss_gb.toFixed(1) : '0') + ' Go / ' + Math.round(data.ram_total_gb || 32) + ' Go') : '0.0 Go (Mémoire libérée)';
+      }
+      if (cpuUsage) {
+        cpuUsage.textContent = data.online ? ('Ryzen 7 (CPU ' + Math.round(data.engine_cpu_pct || 0) + '%)') : 'Ryzen 7 (Inactif)';
+      }
+
+      // Mise à jour de la télémétrie GPU & VRAM (Top Bar & Carte Colibri)
+      if (data.gpu) {
+        const gpuTempEl = document.getElementById('telemGpuTempVal');
+        const gpuTempBar = document.getElementById('telemGpuTempBar');
+        if (gpuTempEl) {
+          gpuTempEl.textContent = Math.round(data.gpu.temp_c) + '°C';
+        }
+        if (gpuTempBar) {
+          const gTemp = data.gpu.temp_c || 0;
+          const gTempPct = Math.min(100, Math.max(0, ((gTemp - 20) / 70) * 100));
+          gpuTempBar.style.width = gTempPct + '%';
+          gpuTempBar.style.background = gTemp > 75 ? '#ef4444' : (gTemp > 55 ? 'var(--portal-orange)' : '#10b981');
+        }
+
+        const vramEl = document.getElementById('telemVramVal');
+        const vramBar = document.getElementById('telemVramBar');
+        if (vramEl) {
+          const usedGb = (data.gpu.vram_used_mb / 1024).toFixed(1);
+          const totGb = (data.gpu.vram_total_mb / 1024).toFixed(1);
+          const vPct = data.gpu.vram_percent !== undefined ? data.gpu.vram_percent : 0;
+          vramEl.textContent = usedGb + ' / ' + totGb + ' Go (' + vPct + '%)';
+        }
+        if (vramBar) {
+          const vPct = data.gpu.vram_percent || 0;
+          vramBar.style.width = Math.min(100, vPct) + '%';
+          vramBar.style.background = vPct > 85 ? '#ef4444' : (vPct > 60 ? 'var(--aperture-yellow)' : '#00d2ff');
+        }
+
+        const colibriGpuUsage = document.getElementById('colibriGpuUsage');
+        if (colibriGpuUsage) {
+          colibriGpuUsage.textContent = (data.gpu.name || 'Quadro P4000') + ' (' + Math.round(data.gpu.temp_c) + '°C • ' + (data.gpu.vram_used_mb / 1024).toFixed(1) + ' Go VRAM)';
+        }
+      }
+
+      // Mise à jour visuelle des 3 cartes de modèles
+      const modelMap = {
+        'qwen36-35b': { card: 'cardModelChat', btn: 'btnSwitchChat' },
+        'qwen3-coder-30b': { card: 'cardModelCoder', btn: 'btnSwitchCoder' },
+        'qwen-image-2.1': { card: 'cardModelImage', btn: 'btnSwitchImage' }
+      };
+
+      Object.keys(modelMap).forEach(mid => {
+        const item = modelMap[mid];
+        const cardEl = document.getElementById(item.card);
+        const btnEl = document.getElementById(item.btn);
+        const isActive = Boolean(data.online && data.active_model_id && mid === data.active_model_id);
+
+        if (cardEl) {
+          if (isActive) {
+            cardEl.style.borderColor = 'var(--portal-blue)';
+            cardEl.style.background = 'rgba(0, 162, 255, 0.08)';
+            cardEl.style.boxShadow = '0 0 12px rgba(0, 162, 255, 0.2)';
+          } else {
+            cardEl.style.borderColor = 'var(--panel-border)';
+            cardEl.style.background = '#0f1520';
+            cardEl.style.boxShadow = 'none';
+          }
+        }
+
+        if (btnEl) {
+          if (isActive) {
+            btnEl.className = 'btn btn-blue';
+            btnEl.textContent = '✓ Actif en RAM';
+            btnEl.disabled = true;
+            btnEl.style.opacity = '1';
+            btnEl.style.cursor = 'default';
+          } else {
+            btnEl.className = 'btn btn-dark';
+            btnEl.textContent = 'Charger ce modèle';
+            btnEl.disabled = data.switching;
+            btnEl.style.opacity = data.switching ? '0.5' : '1';
+            btnEl.style.cursor = data.switching ? 'not-allowed' : 'pointer';
+          }
+        }
+      });
+
+      if (manual) showGLaDOSNotice('Statut Colibri actualisé !', 2000);
+    } catch (err) {
+      const pill = document.getElementById('colibriStatusPill');
+      if (pill) {
+        pill.style.background = 'rgba(239, 68, 68, 0.15)';
+        pill.style.color = '#ef4444';
+        pill.style.borderColor = 'rgba(239, 68, 68, 0.4)';
+        pill.textContent = '● NON DISPONIBLE';
+      }
+    }
+  }
+
+  async function requestColibriSwitch(targetKey) {
+    const transitionAlert = document.getElementById('colibriTransitionAlert');
+    const transitionMsg = document.getElementById('colibriTransitionMsg');
+    const isUnload = (targetKey === 'stop' || targetKey === 'unload');
+    if (transitionAlert) transitionAlert.style.display = 'flex';
+    if (transitionMsg) {
+      transitionMsg.textContent = isUnload
+        ? 'Mise en veille de Colibri en cours... Déchargement du modèle et libération de 100% de la VRAM GPU pour Plex...'
+        : 'Demande de chargement de ' + targetKey.toUpperCase() + '... Allocation de la mémoire...';
+    }
+
+    showGLaDOSNotice(isUnload ? 'Mise en veille de Colibri (GPU libéré pour Plex)...' : 'Chargement du modèle ' + targetKey.toUpperCase() + '...', 4000);
+
+    try {
+      const res = await fetch('/api/colibri/switch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target: targetKey })
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Erreur serveur');
+      }
+      colibriIsSwitching = true;
+      fetchColibriStatus();
+    } catch (e) {
+      showGLaDOSNotice('Erreur lors de la bascule : ' + e.message, 5000);
+      if (transitionAlert) transitionAlert.style.display = 'none';
+    }
+  }
+
+  // Démarrage de la boucle de surveillance Colibri
+  fetchColibriStatus();
+  setInterval(fetchColibriStatus, 4000);
+
+  // ==========================================================================
+  // GESTION DU MODE D'AFFICHAGE (VUE DÉTAILLÉE VS VUE COMPACTE)
+  // ==========================================================================
+  function setViewMode(mode) {
+    const grid = document.getElementById('chambersGrid');
+    const btnDetailed = document.getElementById('btnViewDetailed');
+    const btnCompact = document.getElementById('btnViewCompact');
+    if (!grid || !btnDetailed || !btnCompact) return;
+
+    if (mode === 'compact') {
+      grid.classList.add('compact-mode');
+      btnCompact.classList.add('active');
+      btnDetailed.classList.remove('active');
+      localStorage.setItem('portal_ui_view_mode', 'compact');
+      const b13 = document.querySelector('#chamber-13 .chamber-actions a');
+      if (b13) { b13.dataset.origText = b13.innerText; b13.innerText = '🏷️ Aubaines ↗'; }
+      const b14 = document.querySelector('#chamber-14 .chamber-actions a');
+      if (b14) { b14.dataset.origText = b14.innerText; b14.innerText = '🚀 Colibri ↗'; }
+    } else {
+      grid.classList.remove('compact-mode');
+      btnDetailed.classList.add('active');
+      btnCompact.classList.remove('active');
+      localStorage.setItem('portal_ui_view_mode', 'detailed');
+      const b13 = document.querySelector('#chamber-13 .chamber-actions a');
+      if (b13 && b13.dataset.origText) b13.innerText = b13.dataset.origText;
+      const b14 = document.querySelector('#chamber-14 .chamber-actions a');
+      if (b14 && b14.dataset.origText) b14.innerText = b14.dataset.origText;
+    }
+  }
+
+  // Initialisation du mode d'affichage mémorisé
+  const savedViewMode = localStorage.getItem('portal_ui_view_mode');
+  if (savedViewMode === 'compact') {
+    setViewMode('compact');
+  }
+
+  // Bouton flottant Remonter en Haut
+  const btnScrollTop = document.getElementById('btnScrollTop');
+  window.addEventListener('scroll', () => {
+    if (btnScrollTop) {
+      btnScrollTop.style.display = (window.scrollY > 350) ? 'flex' : 'none';
+    }
+  });
+
+  function scrollToTop() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ==========================================================================
+  // CALCUL ET AFFICHAGE DE LA COLLECTE DES DÉCHETS (VILLE DE QUÉBEC - MARDI)
+  // ==========================================================================
+  function updateWasteSchedule() {
+    const badge = document.getElementById('wasteBadge');
+    const textEl = document.getElementById('wasteText');
+    const iconEl = document.getElementById('wasteIcon');
+    if (!badge || !textEl || !iconEl) return;
+
+    // Référence connue : Mardi 24 novembre 2026 = POUBELLES (Ordures / Résidus alimentaires)
+    const refTuesday = new Date(2026, 10, 24, 12, 0, 0);
+    const now = new Date();
+    const currentDay = now.getDay(); // 0: Dimanche, 1: Lundi, 2: Mardi, ...
+    
+    // Calcul des jours avant le prochain mardi (2 = Mardi)
+    let daysUntil = (2 - currentDay + 7) % 7;
+    // Si on est mardi après 18h, la collecte est terminée -> on vise le mardi d'après
+    if (currentDay === 2 && now.getHours() >= 18) {
+      daysUntil = 7;
+    }
+
+    const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysUntil, 12, 0, 0);
+    const followingDate = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate() + 7, 12, 0, 0);
+
+    const msPerDay = 24 * 60 * 60 * 1000;
+    const diffWeeks = Math.round((targetDate.getTime() - refTuesday.getTime()) / (7 * msPerDay));
+    const followingDiffWeeks = diffWeeks + 1;
+
+    // Détermination du régime (Hiver: mai=4 à sep=8 est l'été)
+    const isTargetSummer = (targetDate.getMonth() >= 4 && targetDate.getMonth() <= 8);
+    const isTargetRecyclage = (Math.abs(diffWeeks) % 2 === 1);
+
+    let targetType = 'poubelles';
+    let targetTitle = 'Poubelles & Résidus';
+    let targetIcon = '🗑️';
+    let targetDesc = 'Matières : Déchets ultimes (bac vert/noir) et sacs de résidus alimentaires mauves.';
+    let targetColor = '#ff7300';
+    let activeClass = 'poubelles-active';
+
+    if (isTargetSummer) {
+      targetType = 'both';
+      targetTitle = 'Poubelles & Recyclage (Hebdo été)';
+      targetIcon = '🗑️+♻️';
+      targetDesc = 'Période estivale : Collecte hebdomadaire des ordures et du recyclage.';
+      targetColor = '#10b981';
+      activeClass = 'both-active';
+    } else if (isTargetRecyclage) {
+      targetType = 'recyclage';
+      targetTitle = 'Bac Bleu (Recyclage)';
+      targetIcon = '♻️';
+      targetDesc = 'Matières recyclables : Papier, carton, plastique, verre et métal dans le bac bleu.';
+      targetColor = '#00a2ff';
+      activeClass = 'recyclage-active';
+    }
+
+    // Détermination de la collecte suivante
+    const isFollowSummer = (followingDate.getMonth() >= 4 && followingDate.getMonth() <= 8);
+    const isFollowRecyclage = (Math.abs(followingDiffWeeks) % 2 === 1);
+    let followTitle = 'Bac Bleu (Recyclage)';
+    let followIcon = '♻️';
+    if (isFollowSummer) {
+      followTitle = 'Poubelles & Recyclage';
+      followIcon = '🗑️+♻️';
+    } else if (!isFollowRecyclage) {
+      followTitle = 'Poubelles & Résidus';
+      followIcon = '🗑️';
+    }
+
+    // Libellé court du badge dans le header
+    let badgeText = '';
+    badge.classList.remove('poubelles-active', 'recyclage-active', 'both-active');
+
+    if (daysUntil === 0) {
+      badgeText = "Aujourd'hui : " + (targetType === 'recyclage' ? 'Recyclage' : 'Poubelles');
+      badge.classList.add(activeClass);
+    } else if (daysUntil === 1) {
+      badgeText = "Demain : " + (targetType === 'recyclage' ? 'Recyclage' : 'Poubelles');
+      badge.classList.add(activeClass);
+    } else {
+      badgeText = (targetType === 'recyclage' ? 'Recyclage' : 'Poubelles') + ' (' + daysUntil + 'j)';
+    }
+
+    iconEl.textContent = targetIcon;
+    textEl.textContent = badgeText;
+
+    // Mise à jour de la modale
+    const optionsFull = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    const targetDateStr = targetDate.toLocaleDateString('fr-CA', optionsFull);
+    const followDateStr = followingDate.toLocaleDateString('fr-CA', optionsFull);
+
+    const modalMainCard = document.getElementById('wasteModalMainCard');
+    const modalMainTitle = document.getElementById('wasteModalMainTitle');
+    const modalMainDate = document.getElementById('wasteModalMainDate');
+    const modalMainDesc = document.getElementById('wasteModalMainDesc');
+    const modalBigIcon = document.getElementById('wasteModalBigIcon');
+    const modalBadge = document.getElementById('wasteModalNextStatusBadge');
+    
+    const modalNextTitle = document.getElementById('wasteModalNextTitle');
+    const modalNextDate = document.getElementById('wasteModalNextDate');
+    const modalNextIcon = document.getElementById('wasteModalNextIcon');
+
+    if (modalMainCard) modalMainCard.style.borderLeftColor = targetColor;
+    if (modalMainTitle) modalMainTitle.textContent = targetTitle;
+    if (modalMainDate) {
+      modalMainDate.textContent = targetDateStr.charAt(0).toUpperCase() + targetDateStr.slice(1);
+      modalMainDate.style.color = targetColor;
+    }
+    if (modalMainDesc) modalMainDesc.textContent = targetDesc;
+    if (modalBigIcon) modalBigIcon.textContent = targetIcon;
+
+    if (modalBadge) {
+      if (daysUntil === 0) {
+        modalBadge.textContent = "AUJOURD'HUI";
+        modalBadge.style.background = 'rgba(239, 68, 68, 0.2)';
+        modalBadge.style.color = '#ef4444';
+      } else if (daysUntil === 1) {
+        modalBadge.textContent = 'DEMAIN';
+        modalBadge.style.background = (targetType === 'recyclage') ? 'rgba(0, 162, 255, 0.2)' : 'rgba(255, 115, 0, 0.2)';
+        modalBadge.style.color = targetColor;
+      } else {
+        modalBadge.textContent = 'DANS ' + daysUntil + ' JOURS';
+        modalBadge.style.background = 'rgba(100, 116, 139, 0.2)';
+        modalBadge.style.color = '#94a3b8';
+      }
+    }
+
+    if (modalNextTitle) modalNextTitle.textContent = followTitle;
+    if (modalNextDate) modalNextDate.textContent = followDateStr.charAt(0).toUpperCase() + followDateStr.slice(1);
+    if (modalNextIcon) modalNextIcon.textContent = followIcon;
+  }
+
+  function openWasteModal() {
+    const modal = document.getElementById('wasteModal');
+    if (modal) modal.style.display = 'flex';
+  }
+
+  function closeWasteModal(e) {
+    if (e && e.target && e.target.id !== 'wasteModal' && !e.target.classList.contains('waste-modal-close') && e.target.tagName !== 'BUTTON') {
+      return;
+    }
+    const modal = document.getElementById('wasteModal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('wasteModal');
+      if (modal && modal.style.display === 'flex') modal.style.display = 'none';
+    }
+  });
+
+  // Initialisation du widget Info-Collecte
+  updateWasteSchedule();
+</script>
+
+  <!-- Modal Collecte Déchets Ville de Québec -->
+  <div id="wasteModal" class="waste-modal-backdrop" onclick="closeWasteModal(event)" style="display: none;">
+    <div class="waste-modal-card" onclick="event.stopPropagation()">
+      <div class="waste-modal-header">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+          <span style="font-size: 1.5rem;">🚛</span>
+          <div>
+            <h3 style="font-size: 0.95rem; color: #fff; margin: 0; font-weight: 700; letter-spacing: 0.03em;">INFO-COLLECTE VILLE DE QUÉBEC</h3>
+            <p style="font-size: 0.75rem; color: var(--text-muted); margin: 0; font-family: var(--mono);">Secteur : Mardi</p>
+          </div>
+        </div>
+        <button class="waste-modal-close" onclick="closeWasteModal()">&times;</button>
+      </div>
+
+      <div class="waste-modal-body">
+        <!-- Prochaine Collecte Principale -->
+        <div class="waste-detail-card" id="wasteModalMainCard" style="border-left: 4px solid var(--portal-orange);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+            <span style="font-family: var(--mono); font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">PROCHAINE COLLECTE</span>
+            <span id="wasteModalNextStatusBadge" style="font-family: var(--mono); font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 3px; font-weight: bold; background: rgba(255, 115, 0, 0.2); color: #ff9800;">DEMAIN</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.85rem; margin-bottom: 0.6rem;">
+            <span id="wasteModalBigIcon" style="font-size: 2.2rem;">🗑️</span>
+            <div>
+              <div id="wasteModalMainTitle" style="font-size: 1.15rem; font-weight: bold; color: #fff;">Poubelles & Résidus</div>
+              <div id="wasteModalMainDate" style="font-family: var(--mono); font-size: 0.85rem; color: var(--portal-blue);">Mardi 24 novembre 2026</div>
+            </div>
+          </div>
+          <p id="wasteModalMainDesc" style="font-size: 0.8rem; color: var(--text-muted); margin: 0; line-height: 1.4;">
+            Matières : Déchets ultimes (bac vert/noir) et sacs de résidus alimentaires mauves.
+          </p>
+        </div>
+
+        <!-- Collecte Suivante -->
+        <div class="waste-detail-card" style="background: rgba(20, 27, 38, 0.6);">
+          <div style="font-family: var(--mono); font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.35rem; letter-spacing: 0.05em;">COLLECTE SUIVANTE</div>
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <span id="wasteModalNextIcon" style="font-size: 1.5rem;">♻️</span>
+            <div>
+              <div id="wasteModalNextTitle" style="font-size: 0.95rem; font-weight: 600; color: #fff;">Bac Bleu (Recyclage)</div>
+              <div id="wasteModalNextDate" style="font-family: var(--mono); font-size: 0.8rem; color: var(--text-muted);">Mardi 1 décembre 2026</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rappel des consignes municipales -->
+        <div style="background: rgba(0, 162, 255, 0.05); border: 1px dashed rgba(0, 162, 255, 0.25); border-radius: 6px; padding: 0.75rem 0.9rem; font-size: 0.76rem; color: #cbd5e1; line-height: 1.45;">
+          <div style="font-weight: bold; color: var(--portal-blue); margin-bottom: 0.25rem;">ℹ️ Consignes Ville de Québec :</div>
+          <ul style="margin: 0; padding-left: 1.1rem;">
+            <li>Sortir le bac <strong>après 19h00 la veille</strong> ou <strong>avant 7h00 le mardi matin</strong>.</li>
+            <li><strong>Période hivernale (octobre à fin avril) :</strong> Ordures aux 2 semaines en alternance avec le recyclage.</li>
+            <li><strong>Période estivale (mai à septembre) :</strong> Collecte hebdomadaire.</li>
+          </ul>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.25rem;">
+          <a href="https://www.ville.quebec.qc.ca/services/info-collecte/" target="_blank" rel="noopener" style="font-family: var(--mono); font-size: 0.72rem; color: var(--text-muted); text-decoration: none; display: flex; align-items: center; gap: 0.3rem;">
+            <span>Portail Info-Collecte officiel</span>
+            <span>↗</span>
+          </a>
+          <button class="btn btn-dark" onclick="closeWasteModal()" style="padding: 0.35rem 0.85rem; font-size: 0.75rem; flex: initial;">Fermer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bouton Flottant Remonter en Haut -->
+  <button class="btn-scroll-top" id="btnScrollTop" onclick="scrollToTop()" title="Remonter en haut de page">
+    ↑
+  </button>
+</body>
+</html>

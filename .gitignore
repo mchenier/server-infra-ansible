@@ -1,0 +1,13 @@
+# Secrets (ne jamais commiter les vrais mots de passe / tokens)
+group_vars/all/secrets.yml
+group_vars/*/secrets.yml
+*.vault
+.vault_pass
+
+# Ansible artifacts
+.ansible/
+*.retry
+
+# Python cache
+__pycache__/
+*.py[cod]

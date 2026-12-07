@@ -1,0 +1,6 @@
+---
+- name: Restart qbittorrent
+  community.docker.docker_container:
+    name: qbittorrent
+    state: started
+    restart: true

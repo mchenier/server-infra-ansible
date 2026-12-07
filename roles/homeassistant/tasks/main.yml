@@ -1,0 +1,19 @@
+---
+- name: Déployer Home Assistant
+  community.docker.docker_container:
+    name: homeassistant
+    image: "ghcr.io/home-assistant/home-assistant:stable"
+    pull: true
+    state: started
+    restart_policy: unless-stopped
+    privileged: "{{ homeassistant_privileged | bool }}"
+    network_mode: "{{ homeassistant_network_mode }}"
+    dns_servers:
+      - "192.168.0.1"
+      - "1.1.1.1"
+    ports: "{{ [] if homeassistant_network_mode == 'host' else [homeassistant_web_port ~ ':8123'] }}"
+    env:
+      TZ: "{{ timezone }}"
+    volumes:
+      - "{{ homeassistant_config_dir }}:/config"
+      - "/etc/localtime:/etc/localtime:ro"

@@ -1,0 +1,31 @@
+---
+- name: Déterminer le mode réseau Sandbox Browser (VPN Gluetun ou Bridge)
+  ansible.builtin.set_fact:
+    sandbox_net_mode: "{{ 'container:gluetun-vpn' if (sandbox_browser_through_vpn | bool and enable_torrent | bool) else 'bridge' }}"
+
+- name: Déployer Sandbox Chromium (Selkies)
+  community.docker.docker_container:
+    name: sandbox-browser
+    image: "lscr.io/linuxserver/chromium:latest"
+    pull: true
+    state: started
+    restart_policy: unless-stopped
+    shm_size: "{{ sandbox_browser_shm_size }}"
+    security_opts:
+      - "seccomp=unconfined"
+    network_mode: "{{ sandbox_net_mode }}"
+    ports: >-
+      {{
+        [] if (sandbox_net_mode is match('^container:'))
+        else [sandbox_browser_port ~ ':3000', sandbox_browser_https_port ~ ':3001']
+      }}
+    env:
+      PUID: "{{ puid }}"
+      PGID: "{{ pgid }}"
+      TZ: "{{ timezone }}"
+      CHROME_CLI: "{{ sandbox_browser_chrome_cli }}"
+      SELKIES_ENABLE_SHARING: "false"
+    volumes:
+      - "{{ sandbox_browser_config_dir }}:/config"
+      - "{{ sandbox_browser_downloads_dir }}:/config/Downloads"
+      - "{{ role_path }}/files/extensions.json:/etc/chromium/policies/managed/extensions.json:ro"

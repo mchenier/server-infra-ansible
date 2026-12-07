@@ -1,0 +1,12 @@
+---
+- name: Restart filebrowser-quantum
+  community.docker.docker_container:
+    name: filebrowser-quantum
+    state: started
+    restart: true
+
+- name: Restart caddy-proxy
+  community.docker.docker_container:
+    name: caddy-proxy
+    state: started
+    restart: true

@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Portal HomeLab — Kiosk Radar Aérien YQB</title>
+  <link rel="icon" type="image/png" href="/favicon.png?v=homelab">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';">
+  <style>
+    :root {
+      --bg: #070a0f;
+      --card-bg: #0e1522;
+      --card-border: #1e2c42;
+      --cyan: #00d2ff;
+      --cyan-glow: rgba(0, 210, 255, 0.45);
+      --orange: #ff7700;
+      --orange-glow: rgba(255, 119, 0, 0.45);
+      --green: #10b981;
+      --yellow: #f5a623;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --text-muted: #8494ab;
+      --mono: "SF Mono", "Roboto Mono", "Fira Code", Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    /* Ambient background grid */
+    body {
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(0, 210, 255, 0.08) 0%, transparent 60%),
+        radial-gradient(circle at 80% 100%, rgba(255, 119, 0, 0.06) 0%, transparent 50%),
+        linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Hazard Stripe */
+    .hazard-stripe {
+      height: 4px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--orange),
+        var(--orange) 14px,
+        #070a0f 14px,
+        #070a0f 28px
+      );
+      flex-shrink: 0;
+    }
+
+    /* Kiosk Header */
+    header {
+      padding: 1rem 1.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--card-border);
+      background: rgba(14, 21, 34, 0.7);
+      backdrop-filter: blur(12px);
+      flex-shrink: 0;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .aperture-shutter {
+      width: 44px;
+      height: 44px;
+      animation: rotateShutter 50s linear infinite;
+      filter: drop-shadow(0 0 12px var(--cyan-glow));
+    }
+
+    @keyframes rotateShutter {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .brand-text h1 {
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .brand-text h1 .cyan-tag {
+      color: var(--cyan);
+      text-shadow: 0 0 10px var(--cyan-glow);
+    }
+
+    .brand-text h1 .orange-tag {
+      color: var(--orange);
+      text-shadow: 0 0 10px var(--orange-glow);
+    }
+
+    .brand-text p {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .header-center {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      font-family: var(--mono);
+    }
+
+    .clock-display {
+      text-align: center;
+    }
+
+    .clock-time {
+      font-size: 1.7rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.2);
+    }
+
+    .clock-date {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      text-transform: capitalize;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .telemetry-chips {
+      display: flex;
+      gap: 0.6rem;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+    }
+
+    .chip {
+      background: #090e17;
+      border: 1px solid var(--card-border);
+      padding: 0.35rem 0.65rem;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: #cbd5e1;
+    }
+
+    .chip-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    .fullscreen-btn {
+      background: #090e17;
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      width: 36px;
+      height: 36px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.2s;
+    }
+
+    .fullscreen-btn:hover {
+      color: #fff;
+      border-color: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan-glow);
+    }
+
+    .btn-nav-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: #090e17;
+      border: 1px solid var(--card-border);
+      color: #e2e8f0;
+      height: 36px;
+      padding: 0 0.75rem;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      font-family: var(--mono);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      box-sizing: border-box;
+      line-height: 1;
+    }
+    .btn-nav-home:hover {
+      background: #141f30;
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: 0 0 10px var(--cyan-glow);
+      transform: translateY(-1px);
+    }
+    .btn-nav-home:active {
+      transform: translateY(0);
+    }
+    @media (max-width: 580px) {
+      .btn-nav-home span.txt {
+        display: none;
+      }
+      .btn-nav-home {
+        padding: 0 0.55rem;
+      }
+    }
+
+    /* Main Container (Flexible viewport) */
+    main {
+      flex: 1;
+      padding: 1.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ========================================================
+       MODE 1: VOL ACTIF DANS LE COULOIR (Flotte majestueuse)
+       ======================================================== */
+    .active-mode {
+      width: 100%;
+      max-width: 1280px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.4rem;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Top Active Banner */
+    .active-header-card {
+      background: linear-gradient(135deg, rgba(20, 28, 44, 0.95), rgba(12, 17, 27, 0.95));
+      border: 2px solid var(--orange);
+      box-shadow: 0 0 25px var(--orange-glow), inset 0 0 30px rgba(255, 119, 0, 0.05);
+      border-radius: 12px;
+      padding: 1.25rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .active-flight-meta {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .plane-icon-big {
+      font-size: 3.2rem;
+      color: var(--orange);
+      filter: drop-shadow(0 0 14px var(--orange-glow));
+      animation: gentleGlide 3s ease-in-out infinite alternate;
+      display: inline-block;
+    }
+
+    @keyframes gentleGlide {
+      0% { transform: translateY(-2px); }
+      100% { transform: translateY(3px); }
+    }
+
+    .flight-number-wrap h2 {
+      font-size: 3.8rem;
+      font-family: var(--mono);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+    }
+
+    .airline-tag {
+      font-size: 1.2rem;
+      color: var(--orange);
+      font-weight: 700;
+      margin-top: 0.2rem;
+      letter-spacing: 0.04em;
+    }
+
+    .alert-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: rgba(255, 119, 0, 0.15);
+      border: 1px solid var(--orange);
+      padding: 0.6rem 1.2rem;
+      border-radius: 30px;
+      color: #ffaa55;
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      box-shadow: 0 0 15px rgba(255, 119, 0, 0.3);
+    }
+
+    .alert-ping {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--orange);
+      box-shadow: 0 0 10px var(--orange);
+      animation: alertBlink 1.2s infinite;
+    }
+
+    @keyframes alertBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.3; transform: scale(0.8); }
+    }
+
+    /* CARD CENTRALE : L'ORIGINE DU VOL (ÉLÉMENT MAJEUR DEMANDÉ) */
+    .route-hero-card {
+      background: #0d1420;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem 2.2rem;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .route-hero-card::before {
+      content: "CORRIDOR ROUTE & ORIGIN INFORMATION // ADSB-DB VERIFIED";
+      position: absolute;
+      top: 10px;
+      left: 20px;
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      opacity: 0.8;
+    }
+
+    .route-display {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2rem;
+      margin-top: 0.75rem;
+    }
+
+    .airport-endpoint {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .endpoint-right {
+      text-align: right;
+      align-items: flex-end;
+    }
+
+    .endpoint-badge {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.25rem 0.65rem;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      width: fit-content;
+    }
+
+    .origin-badge {
+      background: rgba(0, 210, 255, 0.12);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan-glow);
+    }
+
+    .dest-badge {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid var(--green);
+      color: #34d399;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+    }
+
+    .airport-code {
+      font-size: 3.5rem;
+      font-family: var(--mono);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      line-height: 1.1;
+      color: #ffffff;
+    }
+
+    .airport-city {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #e2e8f0;
+      letter-spacing: 0.03em;
+    }
+
+    .airport-name {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+      max-width: 320px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .route-vector-middle {
+      flex: 1.4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0 1rem;
+    }
+
+    .route-track-line {
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--cyan), var(--orange), var(--green));
+      border-radius: 3px;
+      position: relative;
+      box-shadow: 0 0 10px var(--cyan-glow);
+    }
+
+    .plane-on-vector {
+      position: absolute;
+      top: 50%;
+      left: 55%;
+      transform: translate(-50%, -50%);
+      font-size: 1.6rem;
+      color: #ffffff;
+      filter: drop-shadow(0 0 8px var(--orange));
+      animation: pulsePlane 2s infinite ease-in-out;
+    }
+
+    @keyframes pulsePlane {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.18); }
+    }
+
+    .vector-sub {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      display: flex;
+      gap: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* GRILLE D'INFORMATIONS : APPAREIL & TÉLÉMÉTRIE */
+    .metrics-quad {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    .metric-card {
+      background: #0d1420;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 1.15rem 1.4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .metric-title {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .metric-value-huge {
+      font-size: 2.1rem;
+      font-family: var(--mono);
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .metric-aircraft-name {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--cyan);
+      line-height: 1.2;
+      text-shadow: 0 0 10px var(--cyan-glow);
+      margin-bottom: 0.2rem;
+    }
+
+    .metric-sub {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-top: 0.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .sub-orange { color: #ffaa55; font-weight: 700; }
+    .sub-green { color: #4ade80; font-weight: 700; }
+    .sub-cyan { color: #38bdf8; font-weight: 700; }
+
+    /* Carousel navigation for multiple active flights */
+    .multiple-flights-strip {
+      display: flex;
+      gap: 0.8rem;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .flight-pill {
+      background: #090e17;
+      border: 1px solid var(--card-border);
+      padding: 0.45rem 1rem;
+      border-radius: 20px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .flight-pill.active {
+      background: rgba(255, 119, 0, 0.2);
+      border-color: var(--orange);
+      color: #fff;
+      font-weight: bold;
+      box-shadow: 0 0 10px var(--orange-glow);
+    }
+
+    /* ========================================================
+       MODE 2: VEILLE / CIEL CALME (CLEAR SKY MODE)
+       ======================================================== */
+    .standby-mode {
+      width: 100%;
+      max-width: 1100px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      text-align: center;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    .giant-clock-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .giant-time {
+      font-size: 6.8rem;
+      font-family: var(--mono);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 0 0 35px rgba(0, 210, 255, 0.35);
+    }
+
+    .giant-date {
+      font-size: 1.45rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: capitalize;
+    }
+
+    /* Radar sweep animation */
+    .radar-sweep-box {
+      width: 180px;
+      height: 180px;
+      position: relative;
+      border-radius: 50%;
+      border: 2px solid rgba(0, 210, 255, 0.3);
+      box-shadow: 0 0 25px rgba(0, 210, 255, 0.15), inset 0 0 25px rgba(0, 210, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(0, 210, 255, 0.05) 0%, transparent 70%);
+      margin: 0.5rem 0;
+    }
+
+    .radar-circle-inner {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: 1px dashed rgba(0, 210, 255, 0.25);
+    }
+
+    .radar-crosshair-h {
+      position: absolute;
+      width: 100%;
+      height: 1px;
+      background: rgba(0, 210, 255, 0.2);
+    }
+
+    .radar-crosshair-v {
+      position: absolute;
+      height: 100%;
+      width: 1px;
+      background: rgba(0, 210, 255, 0.2);
+    }
+
+    .radar-beam {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, rgba(0, 210, 255, 0.45) 0deg, rgba(0, 210, 255, 0) 65deg, transparent 65deg);
+      animation: radarBeamRotate 4s linear infinite;
+    }
+
+    @keyframes radarBeamRotate {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .standby-status-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #93c5fd;
+      text-transform: uppercase;
+    }
+
+    .standby-status-desc {
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      max-width: 600px;
+    }
+
+    /* Carte du Dernier Vol Observé (avec Origine) */
+    .last-flight-card {
+      width: 100%;
+      background: linear-gradient(135deg, #0e1522, #0a0e17);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.4rem 2rem;
+      text-align: left;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .last-flight-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      padding-bottom: 0.6rem;
+    }
+
+    .last-flight-badge {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--orange);
+      font-weight: bold;
+    }
+
+    .last-flight-time {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    .last-flight-body {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .last-plane-main h3 {
+      font-size: 2.2rem;
+      font-family: var(--mono);
+      font-weight: 900;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .last-plane-type {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-top: 0.2rem;
+    }
+
+    .last-route-pill {
+      background: rgba(0, 210, 255, 0.08);
+      border: 1px solid rgba(0, 210, 255, 0.3);
+      padding: 0.75rem 1.4rem;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-family: var(--mono);
+    }
+
+    .last-route-from, .last-route-to {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .last-code {
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .last-city {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Stats bar 24h */
+    .standby-stats-strip {
+      display: flex;
+      gap: 1.5rem;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .standby-stat-item {
+      background: #090e17;
+      border: 1px solid var(--card-border);
+      padding: 0.75rem 1.4rem;
+      border-radius: 8px;
+      font-family: var(--mono);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 180px;
+    }
+
+    .standby-stat-val {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .standby-stat-lbl {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Kiosk Footer */
+    footer {
+      padding: 0.75rem 2rem;
+      background: #06090e;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      display: inline-block;
+      animation: pulseGreen 2s infinite;
+    }
+
+    @keyframes pulseGreen {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Responsive adjustments for phones, tablets & mobile screens */
+    @media (max-width: 900px) {
+      html, body {
+        height: auto;
+        min-height: 100vh;
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+
+      header {
+        padding: 0.75rem 1rem;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+
+      .brand-section {
+        flex: 1;
+        gap: 0.6rem;
+      }
+
+      .aperture-shutter {
+        width: 34px;
+        height: 34px;
+      }
+
+      .brand-text h1 {
+        font-size: 1rem;
+        letter-spacing: 0.08em;
+      }
+
+      .brand-text p {
+        font-size: 0.64rem;
+      }
+
+      .header-center {
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: -0.25rem;
+      }
+
+      .clock-time {
+        font-size: 1.4rem;
+      }
+
+      .clock-date {
+        font-size: 0.7rem;
+      }
+
+      .header-right {
+        order: 2;
+        gap: 0.5rem;
+      }
+
+      .telemetry-chips {
+        order: 4;
+        width: 100%;
+        overflow-x: auto;
+        padding: 0.2rem 0;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        display: flex;
+        flex-wrap: nowrap;
+      }
+
+      .telemetry-chips::-webkit-scrollbar {
+        display: none;
+      }
+
+      .chip {
+        flex-shrink: 0;
+        font-size: 0.7rem;
+        padding: 0.28rem 0.5rem;
+      }
+
+      .fullscreen-btn {
+        width: 32px;
+        height: 32px;
+        font-size: 0.9rem;
+      }
+
+      main {
+        padding: 1rem 0.85rem;
+        min-height: auto;
+        height: auto;
+        overflow: visible;
+        justify-content: flex-start;
+      }
+
+      /* Mode Actif sur Mobile */
+      .active-mode {
+        gap: 1rem;
+      }
+
+      .active-header-card {
+        padding: 1rem;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+      }
+
+      .active-flight-meta {
+        gap: 0.85rem;
+      }
+
+      .plane-icon-big {
+        font-size: 2.2rem;
+      }
+
+      .flight-number-wrap h2 {
+        font-size: 2.3rem;
+      }
+
+      .airline-tag {
+        font-size: 0.95rem;
+      }
+
+      .alert-badge {
+        width: 100%;
+        justify-content: center;
+        font-size: 0.78rem;
+        padding: 0.4rem 0.8rem;
+      }
+
+      /* Route sur mobile */
+      .route-hero-card {
+        padding: 1rem 0.85rem;
+      }
+
+      .route-hero-card::before {
+        font-size: 0.55rem;
+      }
+
+      .route-display {
+        gap: 0.4rem;
+        margin-top: 0.6rem;
+      }
+
+      .airport-code {
+        font-size: 1.85rem;
+      }
+
+      .airport-city {
+        font-size: 0.95rem;
+      }
+
+      .airport-name {
+        display: none;
+      }
+
+      .endpoint-badge {
+        font-size: 0.62rem;
+        padding: 0.15rem 0.45rem;
+      }
+
+      .route-vector-middle {
+        padding: 0 0.3rem;
+        gap: 0.35rem;
+      }
+
+      .plane-on-vector {
+        font-size: 1.15rem;
+      }
+
+      .vector-sub {
+        font-size: 0.66rem;
+        gap: 0.35rem;
+      }
+
+      /* Grille métriques sur mobile */
+      .metrics-quad {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.65rem;
+      }
+
+      .metric-card {
+        padding: 0.75rem 0.85rem;
+      }
+
+      .metric-title {
+        font-size: 0.64rem;
+        margin-bottom: 0.25rem;
+      }
+
+      .metric-aircraft-name {
+        font-size: 1.05rem;
+      }
+
+      .metric-value-huge {
+        font-size: 1.45rem;
+      }
+
+      .metric-sub {
+        font-size: 0.7rem;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+      }
+
+      /* Mode Veille sur Mobile */
+      .standby-mode {
+        gap: 1.25rem;
+      }
+
+      .giant-time {
+        font-size: 3.2rem;
+        text-shadow: 0 0 20px rgba(0, 210, 255, 0.35);
+      }
+
+      .giant-date {
+        font-size: 0.95rem;
+      }
+
+      .radar-sweep-box {
+        width: 110px;
+        height: 110px;
+        margin: 0.2rem 0;
+      }
+
+      .radar-circle-inner {
+        width: 60px;
+        height: 60px;
+      }
+
+      .standby-status-title {
+        font-size: 1.05rem;
+      }
+
+      .standby-status-desc {
+        font-size: 0.76rem;
+        max-width: 95%;
+      }
+
+      .last-flight-card {
+        padding: 0.85rem 1rem;
+        gap: 0.75rem;
+      }
+
+      .last-flight-header {
+        font-size: 0.7rem;
+      }
+
+      .last-flight-body {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+      }
+
+      .last-plane-main h3 {
+        font-size: 1.6rem;
+      }
+
+      .last-plane-type {
+        font-size: 0.95rem;
+      }
+
+      .last-route-pill {
+        width: 100%;
+        justify-content: space-around;
+        padding: 0.5rem 0.8rem;
+      }
+
+      .last-code {
+        font-size: 1.3rem;
+      }
+
+      .last-city {
+        font-size: 0.72rem;
+      }
+
+      /* Grille stats 24h sur mobile : 2 colonnes au lieu de 4 en ligne */
+      .standby-stats-strip {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.6rem;
+        width: 100%;
+      }
+
+      .standby-stat-item {
+        min-width: 0;
+        padding: 0.6rem 0.8rem;
+      }
+
+      .standby-stat-val {
+        font-size: 1.15rem;
+      }
+
+      .standby-stat-lbl {
+        font-size: 0.62rem;
+      }
+
+      /* Footer mobile */
+      footer {
+        padding: 0.65rem 1rem;
+        font-size: 0.68rem;
+        flex-direction: column;
+        gap: 0.35rem;
+        text-align: center;
+      }
+
+      .footer-left, .footer-right {
+        justify-content: center;
+        width: 100%;
+      }
+    }
+
+    /* Ajustement spécial pour très petits écrans (< 400px ex: iPhone SE) */
+    @media (max-width: 400px) {
+      .airport-code { font-size: 1.6rem; }
+      .airport-city { font-size: 0.85rem; }
+      .giant-time { font-size: 2.7rem; }
+      .flight-number-wrap h2 { font-size: 2rem; }
+      .metrics-quad { grid-template-columns: 1fr; }
+    }
+
+    /* Mode paysage sur smartphone (hauteur réduite) */
+    @media (max-height: 520px) and (orientation: landscape) {
+      header { padding: 0.4rem 1rem; flex-direction: row; }
+      .header-center { order: 2; width: auto; }
+      .telemetry-chips { order: 3; width: auto; }
+      .giant-time { font-size: 2.4rem; }
+      .radar-sweep-box { display: none; }
+      .standby-mode { gap: 0.6rem; }
+      .active-mode { gap: 0.6rem; }
+      .route-hero-card { padding: 0.6rem 1rem; }
+      .airport-code { font-size: 1.8rem; }
+      .active-header-card { padding: 0.6rem 1rem; flex-direction: row; }
+      .flight-number-wrap h2 { font-size: 2rem; }
+    }
+
+    /* Style carte satellite Leaflet dans Kiosk */
+    .house-marker-icon { background: transparent; border: none; }
+    .house-pulse-wrapper { position: relative; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; }
+    .house-pulse-ring { position: absolute; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--orange); animation: pulseRing 2.5s infinite ease-out; }
+    @keyframes pulseRing { 0% { transform: scale(0.6); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+    .house-pin { width: 28px; height: 28px; background: #0e1522; border: 2px solid var(--orange); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; z-index: 2; box-shadow: 0 4px 10px rgba(0,0,0,0.8); }
+    .plane-marker-icon { background: transparent; border: none; }
+    .plane-svg-wrap { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.8)); }
+    .plane-svg { width: 32px; height: 32px; transition: transform 0.4s ease-out; }
+    .plane-label-pill { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); background: rgba(10, 16, 26, 0.9); border: 1px solid var(--cyan); color: #fff; font-family: var(--mono); font-size: 0.65rem; font-weight: bold; padding: 0.1rem 0.35rem; border-radius: 3px; white-space: nowrap; pointer-events: none; }
+    .plane-label-pill.descending { border-color: #4ade80; color: #4ade80; }
+    .boundary-tag { background: rgba(10, 16, 26, 0.85); border: 1px solid rgba(0, 210, 255, 0.5); color: #38bdf8; font-family: var(--mono); font-size: 0.65rem; font-weight: bold; padding: 0.1rem 0.35rem; border-radius: 3px; white-space: nowrap; pointer-events: none; }
+    .leaflet-popup-content-wrapper { background: rgba(14, 21, 34, 0.95) !important; color: var(--text) !important; border: 1px solid var(--orange) !important; border-radius: 6px !important; }
+    .leaflet-popup-tip { background: rgba(14, 21, 34, 0.95) !important; border: 1px solid var(--orange) !important; }
+  </style>
+</head>
+<body>
+
+  <!-- Ligne de danger Aperture -->
+  <div class="hazard-stripe"></div>
+
+  <!-- Header Kiosk -->
+  <header>
+    <div class="brand-section">
+      <!-- Portal Badge Logo -->
+      <img src="/portal_badge.png?v=homelab" class="aperture-shutter" alt="Portal HomeLab" style="width: auto; height: 50px; filter: drop-shadow(0 0 12px var(--cyan-glow)); object-fit: contain;">
+      <div class="brand-text">
+        <h1>
+          <span>APERTURE</span>
+          <span class="cyan-tag">RADAR</span>
+          <span class="orange-tag">KIOSK</span>
+        </h1>
+        <p>Surveillance Couloir Neufchâtel ➔ YQB</p>
+      </div>
+    </div>
+
+    <div class="header-center">
+      <div class="clock-display">
+        <div class="clock-time" id="clockTime">--:--:--</div>
+        <div class="clock-date" id="clockDate">Chargement...</div>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="telemetry-chips">
+        <div class="chip" title="Utilisation CPU du serveur">
+          <span class="chip-dot" id="cpuDot"></span>
+          <span>CPU <strong id="chipCpu">--%</strong></span>
+        </div>
+        <div class="chip" title="Température du processeur">
+          <span>🌡️ <strong id="chipTemp">--°C</strong></span>
+        </div>
+        <div class="chip" title="Mémoire vive utilisée">
+          <span>RAM <strong id="chipRam">--%</strong></span>
+        </div>
+        <div class="chip" id="kioskPeakChip" title="Pics enregistrés (Cliquez pour alterner 1h / 6h / 24h / 15m)" onclick="cycleKioskPeakRange()" style="cursor: pointer; background: rgba(0, 210, 255, 0.05); border-color: rgba(0, 210, 255, 0.3);">
+          <span style="color: var(--cyan); font-weight: bold;">PICS (<span id="kioskPeakRange">1h</span>) :</span>
+          <span>🔥 <strong id="kioskPeakCpuVal" style="color: #38bdf8;">--%</strong></span>
+          <span>🌡️ <strong id="kioskPeakTempVal" style="color: #fb923c;">--°C</strong></span>
+          <span>⚡ <strong id="kioskPeakRamVal" style="color: #4ade80;">--%</strong></span>
+        </div>
+      </div>
+      <a href="/" class="btn-nav-home" title="Retour au Dashboard">← 🏠 <span class="txt">Dashboard</span></a>
+      <button class="fullscreen-btn" id="btnKioskSatToggle" onclick="toggleKioskSatMode()" title="Afficher / Masquer la Carte Satellite Google Live" style="font-size: 1.1rem; color: #38bdf8;">🛰️</button>
+      <button class="fullscreen-btn" id="btnFullscreen" onclick="toggleFullScreen()" title="Plein écran (F11)">⛶</button>
+    </div>
+  </header>
+
+  <!-- Zone Principale Dynamique -->
+  <main>
+    <!-- MODE 1 : VOL ACTIF EN DÉTECTION DIRECTE -->
+    <section class="active-mode hidden" id="activeMode">
+      <!-- En-tête vol actif -->
+      <div class="active-header-card">
+        <div class="active-flight-meta">
+          <span class="plane-icon-big" id="activePlaneIcon">✈️</span>
+          <div class="flight-number-wrap">
+            <h2 id="activeFlightNumber">GLR301</h2>
+            <div class="airline-tag" id="activeAirline">Central Mountain Air</div>
+          </div>
+        </div>
+        <div class="alert-badge">
+          <span class="alert-ping"></span>
+          <span id="activeAlertText">Approche Basse Altitude</span>
+        </div>
+      </div>
+
+      <!-- CARTE CENTRALE MAJEURE : ORIGINE & DESTINATION DU VOL -->
+      <div class="route-hero-card">
+        <div class="route-display">
+          <!-- ORIGINE -->
+          <div class="airport-endpoint">
+            <span class="endpoint-badge origin-badge">🛫 Origine du vol</span>
+            <div class="airport-code" id="activeOriginCode">YUL</div>
+            <div class="airport-city" id="activeOriginCity">Montréal</div>
+            <div class="airport-name" id="activeOriginName">Aéroport Pierre-Elliott-Trudeau</div>
+          </div>
+
+          <!-- VECTEUR DE ROUTE -->
+          <div class="route-vector-middle">
+            <div class="vector-sub">
+              <span>Cap <strong id="activeHeading" style="color: #fff;">197°</strong></span>
+              <span>•</span>
+              <span id="activeCompass">Sud ↓</span>
+            </div>
+            <div class="route-track-line">
+              <span class="plane-on-vector" id="vectorPlaneIcon">✈️</span>
+            </div>
+            <div class="vector-sub" style="color: var(--cyan);">
+              <span>Direct Jean-Lesage</span>
+            </div>
+          </div>
+
+          <!-- DESTINATION -->
+          <div class="airport-endpoint endpoint-right">
+            <span class="endpoint-badge dest-badge">🛬 Destination</span>
+            <div class="airport-code" id="activeDestCode">YQB</div>
+            <div class="airport-city" id="activeDestCity">Québec</div>
+            <div class="airport-name" id="activeDestName">Aéroport Jean-Lesage</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUADRILLAGE TECHNIQUE : TYPE D'APPAREIL & TÉLÉMÉTRIE DU VOL -->
+      <div class="metrics-quad">
+        <!-- 1. TYPE D'APPAREIL & REGISTRATION (Demandé expressément par l'utilisateur) -->
+        <div class="metric-card" style="border-left: 4px solid var(--cyan);">
+          <div class="metric-title">Type d'aéronef</div>
+          <div class="metric-aircraft-name" id="activeAircraftName">Dash 8-300</div>
+          <div class="metric-sub">
+            <span>Code ICAO : <strong class="sub-cyan" id="activeAircraftType">DH8C</strong></span>
+            <span>•</span>
+            <span>Imm : <strong class="sub-cyan" id="activeAircraftReg">C-GCMJ</strong></span>
+          </div>
+        </div>
+
+        <!-- 2. ALTITUDE -->
+        <div class="metric-card">
+          <div class="metric-title">Altitude Actuelle</div>
+          <div class="metric-value-huge" id="activeAltitude">1,825 <span style="font-size: 1.1rem; color: var(--text-muted);">ft</span></div>
+          <div class="metric-sub">
+            <span id="activeAltMetric">556 m</span>
+            <span>•</span>
+            <span class="sub-orange" id="activeAltTrend">↘ En descente</span>
+          </div>
+        </div>
+
+        <!-- 3. DISTANCE DU DOMICILE -->
+        <div class="metric-card">
+          <div class="metric-title">Distance du Domicile</div>
+          <div class="metric-value-huge" id="activeDistance">2.2 <span style="font-size: 1.1rem; color: var(--text-muted);">km</span></div>
+          <div class="metric-sub">
+            <span class="sub-green" id="activeDistanceDesc">Au-dessus du secteur</span>
+          </div>
+        </div>
+
+        <!-- 4. VITESSE SOL -->
+        <div class="metric-card">
+          <div class="metric-title">Vitesse Sol</div>
+          <div class="metric-value-huge" id="activeSpeed">265 <span style="font-size: 1.1rem; color: var(--text-muted);">km/h</span></div>
+          <div class="metric-sub">
+            <span id="activeSpeedKts">143 noeuds</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARTE SATELLITE GOOGLE INTERACTIVE DE L'APPROCHE -->
+      <div class="kiosk-satellite-card" style="margin-top: 1.25rem; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; overflow: hidden; box-shadow: 0 8px 25px rgba(0,0,0,0.5);">
+        <div style="padding: 0.6rem 1rem; background: #0b1019; border-bottom: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-weight: 900; font-size: 0.82rem; color: #fff; letter-spacing: 0.05em; display: flex; align-items: center; gap: 0.5rem;">
+            <span>🛰️</span>
+            <span>APPROCHE EN DIRECT — COULOIR SATELLITE GOOGLE</span>
+          </span>
+          <span style="font-family: var(--mono); font-size: 0.75rem; color: var(--cyan);">Axe RWY 24 • Cap réel : <strong id="kioskMiniTrack" style="color: #fff;">--°</strong></span>
+        </div>
+        <div id="kioskActiveMiniMap" style="width: 100%; height: 260px; background: #070a0f;"></div>
+      </div>
+
+      <!-- Bandelette multi-vols si plus d'un appareil dans le secteur -->
+      <div class="multiple-flights-strip hidden" id="multiFlightsStrip">
+        <!-- Rempli si > 1 vol actif -->
+      </div>
+    </section>
+
+    <!-- MODE 2 : VEILLE / CIEL CALME (AUCUN VOL IMMÉDIAT) -->
+    <section class="standby-mode" id="standbyMode">
+      <div class="giant-clock-section">
+        <div class="giant-time" id="standbyTime">--:--:--</div>
+        <div class="giant-date" id="standbyDate">Chargement de l'heure...</div>
+      </div>
+
+      <div class="radar-sweep-box">
+        <div class="radar-crosshair-h"></div>
+        <div class="radar-crosshair-v"></div>
+        <div class="radar-circle-inner"></div>
+        <div class="radar-beam"></div>
+      </div>
+
+      <div>
+        <h2 class="standby-status-title">Couloir d'approche dégagé</h2>
+        <p class="standby-status-desc">Surveillance active du couloir Château-Richer ➔ Neufchâtel ➔ YQB (&lt; {{ radar_max_altitude_ft }} ft / 20 NM)</p>
+      </div>
+
+      <!-- DERNIER VOL PASSÉ AVEC ORIGINE -->
+      <div class="last-flight-card" id="lastFlightCard">
+        <div class="last-flight-header">
+          <span class="last-flight-badge">Dernier aéronef observé dans le couloir</span>
+          <span class="last-flight-time" id="lastFlightPassageTime">--</span>
+        </div>
+        <div class="last-flight-body">
+          <div class="last-plane-main">
+            <h3>
+              <span id="lastFlightIcon">✈️</span>
+              <span id="lastFlightNumber">--</span>
+              <span id="lastFlightAirline" style="font-size: 1.1rem; color: var(--orange); font-weight: normal;"></span>
+            </h3>
+            <div class="last-plane-type" id="lastFlightType">--</div>
+            <div style="font-family: var(--mono); font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;" id="lastFlightMeta">
+              Alt. min : -- ft • Distance : -- km
+            </div>
+          </div>
+
+          <div class="last-route-pill">
+            <div class="last-route-from">
+              <span style="font-size: 0.65rem; color: var(--cyan); text-transform: uppercase;">Origine</span>
+              <span class="last-code" id="lastOriginCode">--</span>
+              <span class="last-city" id="lastOriginCity">--</span>
+            </div>
+            <div style="color: var(--cyan); font-size: 1.4rem;">➔</div>
+            <div class="last-route-to">
+              <span style="font-size: 0.65rem; color: #34d399; text-transform: uppercase;">Destination</span>
+              <span class="last-code" id="lastDestCode">YQB</span>
+              <span class="last-city">Québec</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini-statistiques du jour (24h) -->
+      <div class="standby-stats-strip">
+        <div class="standby-stat-item">
+          <span class="standby-stat-val" id="statPassagesToday" style="color: var(--orange);">--</span>
+          <span class="standby-stat-lbl">Passages enregistrés (24h)</span>
+        </div>
+        <div class="standby-stat-item">
+          <span class="standby-stat-val" id="statLowestToday" style="color: var(--cyan);">-- ft</span>
+          <span class="standby-stat-lbl">Altitude la plus basse</span>
+        </div>
+        <div class="standby-stat-item">
+          <span class="standby-stat-val" id="statClosestToday" style="color: var(--green);">-- km</span>
+          <span class="standby-stat-lbl">Survol le plus rapproché</span>
+        </div>
+        <div class="standby-stat-item">
+          <span class="standby-stat-val" id="statPeaksSummary" style="color: #38bdf8; font-size: 1.12rem;">--</span>
+          <span class="standby-stat-lbl">Pics 24h : CPU • Temp • RAM</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODE 3 : CARTE SATELLITE GOOGLE PLEIN ÉCRAN KIOSK -->
+    <section class="kiosk-full-sat-mode hidden" id="kioskFullSatMode" style="height: calc(100vh - 120px); width: 100%; position: relative; border-radius: 8px; overflow: hidden; border: 2px solid var(--card-border);">
+      <div id="kioskFullMap" style="width: 100%; height: 100%; background: #070a0f;"></div>
+      <div style="position: absolute; bottom: 15px; left: 15px; z-index: 500; display: flex; gap: 0.5rem;">
+        <button class="fullscreen-btn" onclick="resetKioskFullMapBounds()" style="background: rgba(14, 20, 30, 0.9); font-size: 0.8rem; width: auto; padding: 0.4rem 0.8rem; border-radius: 4px; border: 1px solid var(--orange); color: #fff;">🎯 Recentrer Quartier</button>
+        <button class="fullscreen-btn" onclick="toggleKioskSatMode()" style="background: rgba(14, 20, 30, 0.9); font-size: 0.8rem; width: auto; padding: 0.4rem 0.8rem; border-radius: 4px; border: 1px solid var(--card-border); color: #cbd5e1;">← Quitter la Carte</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Kiosk Footer -->
+  <footer>
+    <div class="footer-left">
+      <span><span class="pulse-dot"></span> Radar ADS-B Live & Enregistreur 24h</span>
+      <span id="radarScanStatus">Scan en cours...</span>
+    </div>
+    <div class="footer-right">
+      <span id="footerTelemetry">GLaDOS Server • Uptime: --</span>
+    </div>
+  </footer>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script>
+    if (typeof L === 'undefined') {
+      document.write('<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>');
+    }
+  </script>
+  <script>
+    // 1. Horloge en temps réel & Date en français
+    function updateClock() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+      const dateStr = now.toLocaleDateString('fr-CA', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+      const elTime = document.getElementById('clockTime');
+      const elDate = document.getElementById('clockDate');
+      const elStandbyTime = document.getElementById('standbyTime');
+      const elStandbyDate = document.getElementById('standbyDate');
+
+      if (elTime) elTime.textContent = timeStr;
+      if (elDate) elDate.textContent = dateStr;
+      if (elStandbyTime) elStandbyTime.textContent = timeStr;
+      if (elStandbyDate) elStandbyDate.textContent = dateStr;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // 2. Mode plein écran & Wake Lock pour écran salon
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    }
+
+    // Wake Lock pour empêcher l'écran de salon de s'éteindre
+    let wakeLock = null;
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (err) {}
+    }
+    requestWakeLock();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') requestWakeLock();
+    });
+
+    // 3. Dictionnaires d'aéronefs & Compagnies
+    const aircraftNames = {
+      // Boeing
+      'B38M': 'Boeing 737 MAX 8',
+      'B39M': 'Boeing 737 MAX 9',
+      'B738': 'Boeing 737-800',
+      'B737': 'Boeing 737',
+      'B739': 'Boeing 737-900',
+      'B732': 'Boeing 737-200',
+      'B752': 'Boeing 757-200',
+      'B763': 'Boeing 767-300',
+      'B772': 'Boeing 777-200',
+      'B77W': 'Boeing 777-300ER',
+      'B788': 'Boeing 787-8 Dreamliner',
+      'B789': 'Boeing 787-9 Dreamliner',
+      'B78X': 'Boeing 787-10 Dreamliner',
+
+      // Airbus
+      'A318': 'Airbus A318',
+      'A319': 'Airbus A319',
+      'A320': 'Airbus A320',
+      'A321': 'Airbus A321',
+      'A20N': 'Airbus A320neo',
+      'A21N': 'Airbus A321neo',
+      'A332': 'Airbus A330-200',
+      'A333': 'Airbus A330-300',
+      'A339': 'Airbus A330-900neo',
+      'A343': 'Airbus A340-300',
+      'A359': 'Airbus A350-900',
+      'A35K': 'Airbus A350-1000',
+      'A388': 'Airbus A380-800',
+      'BCS1': 'Airbus A220-100',
+      'BCS3': 'Airbus A220-300',
+
+      // Bombardier / Canadair / De Havilland Canada
+      'CRJ1': 'Canadair CRJ-100',
+      'CRJ2': 'Canadair CRJ-200',
+      'CRJ7': 'Canadair CRJ-700',
+      'CRJ9': 'Canadair CRJ-900',
+      'CRJX': 'Canadair CRJ-1000',
+      'DH8A': 'Dash 8-100',
+      'DH8B': 'Dash 8-200',
+      'DH8C': 'Dash 8-300',
+      'DH8D': 'Dash 8-400',
+      'DHC6': 'DHC-6 Twin Otter',
+      'DHC2': 'DHC-2 Beaver',
+      'DHC3': 'DHC-3 Otter',
+      'CL30': 'Challenger 300',
+      'CL35': 'Challenger 350',
+      'CL60': 'Challenger 600/650',
+      'GL5T': 'Global 5000',
+      'GL6T': 'Global 6000',
+      'GL7T': 'Global 7500',
+      'GLEX': 'Global Express',
+      'CL2T': 'Canadair CL-215 / CL-415 (Avion-citerne)',
+      'CL41': 'Canadair CL-415',
+
+      // Embraer
+      'E170': 'Embraer 170',
+      'E75L': 'Embraer 175',
+      'E75S': 'Embraer 175',
+      'E190': 'Embraer 190',
+      'E195': 'Embraer 195',
+      'E290': 'Embraer E190-E2',
+      'E295': 'Embraer E195-E2',
+      'E145': 'Embraer ERJ-145',
+      'E135': 'Embraer ERJ-135',
+      'E50P': 'Embraer Phenom 100',
+      'E55P': 'Embraer Phenom 300',
+      'E550': 'Embraer Praetor 600',
+
+      // Beechcraft / Raytheon
+      'PRM1': 'Beechcraft Premier I',
+      'B190': 'Beechcraft 1900D',
+      'BE10': 'King Air 100',
+      'BE20': 'King Air 200',
+      'BE30': 'King Air 300/350',
+      'BE9L': 'King Air 90',
+      'BE55': 'Beechcraft Baron 55',
+      'BE58': 'Beechcraft Baron 58',
+      'BE35': 'Beechcraft Bonanza',
+      'BE36': 'Beechcraft Bonanza 36',
+
+      // Pilatus & Turboprops divers
+      'PC12': 'Pilatus PC-12',
+      'PC24': 'Pilatus PC-24',
+      'SW4': 'Fairchild Swearingen Metro',
+      'AT43': 'ATR 42-300',
+      'AT45': 'ATR 42-500',
+      'AT72': 'ATR 72',
+      'AT75': 'ATR 72-500',
+      'AT76': 'ATR 72-600',
+      'SF34': 'Saab 340',
+      'SB20': 'Saab 2000',
+
+      // Jets d'affaires (Cessna Citation, Learjet, Falcon, Hawker)
+      'C510': 'Cessna Citation Mustang',
+      'C525': 'Cessna CitationJet CJ1',
+      'C25A': 'Cessna Citation CJ2',
+      'C25B': 'Cessna Citation CJ3',
+      'C25C': 'Cessna Citation CJ4',
+      'C550': 'Cessna Citation II / Bravo',
+      'C560': 'Cessna Citation V / Ultra',
+      'C56X': 'Cessna Citation Excel / XLS',
+      'C680': 'Cessna Citation Sovereign',
+      'C700': 'Cessna Citation Longitude',
+      'C750': 'Cessna Citation X',
+      'LJ35': 'Learjet 35',
+      'LJ45': 'Learjet 45',
+      'LJ60': 'Learjet 60',
+      'FA50': 'Dassault Falcon 50',
+      'FA7X': 'Dassault Falcon 7X',
+      'FA8X': 'Dassault Falcon 8X',
+      'F2TH': 'Dassault Falcon 2000',
+      'H25B': 'Hawker 800/850XP',
+
+      // Hélicoptères
+      'B412': 'Bell 412 / CH-146 Griffon',
+      'B429': 'Bell 429 GlobalRanger',
+      'B407': 'Bell 407',
+      'B206': 'Bell 206 JetRanger',
+      'B06': 'Bell 206 JetRanger',
+      'EC30': 'Eurocopter EC130',
+      'EC35': 'Eurocopter EC135',
+      'EC45': 'Eurocopter EC145',
+      'AS50': 'Eurocopter AS350 Écureuil',
+      'AS55': 'Eurocopter AS355 Écureuil 2',
+      'S76': 'Sikorsky S-76',
+      'S92': 'Sikorsky S-92',
+      'H60': 'Sikorsky UH-60 Black Hawk',
+      'CH47': 'Boeing CH-47 Chinook',
+
+      // Cessna & Piper Légers
+      'C150': 'Cessna 150',
+      'C152': 'Cessna 152',
+      'C172': 'Cessna 172 Skyhawk',
+      'C182': 'Cessna 182 Skylane',
+      'C206': 'Cessna 206 Stationair',
+      'C208': 'Cessna 208 Caravan',
+      'C310': 'Cessna 310',
+      'C337': 'Cessna 337 Skymaster',
+      'C402': 'Cessna 402',
+      'C414': 'Cessna 414 Chancellor',
+      'C421': 'Cessna 421 Golden Eagle',
+      'PA28': 'Piper PA-28 Cherokee',
+      'PA31': 'Piper PA-31 Navajo',
+      'PA32': 'Piper PA-32 Saratoga',
+      'PA34': 'Piper PA-34 Seneca',
+      'PA44': 'Piper PA-44 Seminole',
+      'PA46': 'Piper PA-46 Malibu',
+      'PIVI': 'Piper PA-30 Twin Comanche',
+      'PAY2': 'Piper Cheyenne II',
+      'PAY3': 'Piper Cheyenne III',
+      'CLB1': 'Cessna 140 / Aéronef léger',
+      'GLID': 'Planeur / Aéronef léger',
+
+      // Militaire & Cargo
+      'C130': 'Lockheed C-130 Hercules',
+      'C30J': 'Lockheed C-130J Super Hercules',
+      'C17': 'Boeing C-17 Globemaster III',
+      'A400': 'Airbus A400M Atlas',
+      'F18': 'CF-18 Hornet',
+      'CF18': 'CF-18 Hornet'
+    };
+
+    function getAirlineName(callsign) {
+      if (!callsign) return '';
+      const c = callsign.toUpperCase().trim();
+      if (c.startsWith('ACA')) return 'Air Canada';
+      if (c.startsWith('ROU')) return 'Air Canada Rouge';
+      if (c.startsWith('JZA')) return 'Jazz Aviation (Air Canada Express)';
+      if (c.startsWith('TSC')) return 'Air Transat';
+      if (c.startsWith('WJA')) return 'WestJet';
+      if (c.startsWith('WEN')) return 'WestJet Encore';
+      if (c.startsWith('AFR')) return 'Air France';
+      if (c.startsWith('POE') || c.startsWith('PTR')) return 'Porter Airlines';
+      if (c.startsWith('FLE')) return 'Flair Airlines';
+      if (c.startsWith('SWG')) return 'Sunwing Airlines';
+      if (c.startsWith('PVL')) return 'PAL Airlines';
+      if (c.startsWith('LIA')) return 'Air Liaison';
+      if (c.startsWith('PSC')) return 'Pascan Aviation';
+      if (c.startsWith('GLR')) return 'Central Mountain Air';
+      if (c.startsWith('LSJ')) return 'Sky Jet M.G.';
+      if (c.startsWith('PRO')) return 'Propair';
+      if (c.startsWith('PNO')) return 'Panorama Aviation';
+      if (c.startsWith('VAL')) return 'Panorama Aviation / Valair';
+      if (c.startsWith('JIA')) return 'PSA Airlines (American Eagle)';
+      if (c.startsWith('RPA')) return 'Republic Airways (American / United)';
+      if (c.startsWith('EDV')) return 'Endeavor Air (Delta Connection)';
+      if (c.startsWith('NRL')) return 'Nolinor Aviation';
+      if (c.startsWith('NDL')) return 'Chrono Aviation';
+      if (c.startsWith('CRQ')) return 'Air Creebec';
+      if (c.startsWith('AIT')) return 'Air Inuit';
+      if (c.startsWith('QUE') || c.startsWith('SAG')) return 'Gouvernement du Québec';
+      if (c.startsWith('SQ')) return 'Sûreté du Québec';
+      if (c.startsWith('CFC')) return 'Forces Armées Canadiennes';
+      if (c.startsWith('CTG')) return 'Gouvernement du Canada';
+      if (c.startsWith('ET') || c.startsWith('EXT')) return 'Exact Air';
+      if (c.startsWith('CJT')) return 'Cargojet Airways';
+      if (c.startsWith('MAL')) return 'Morningstar Air Express (FedEx)';
+      if (c.startsWith('DAL')) return 'Delta Air Lines';
+      if (c.startsWith('AAL')) return 'American Airlines';
+      if (c.startsWith('UAL')) return 'United Airlines';
+      if (c.startsWith('FDX')) return 'FedEx Express';
+      if (c.startsWith('UPS')) return 'UPS Airlines';
+      return '';
+    }
+
+    function getCompass(deg) {
+      if (deg === undefined || deg === null) return '';
+      const dirs = ['Nord ↑', 'Nord-Est ↗', 'Est →', 'Sud-Est ↘', 'Sud ↓', 'Sud-Ouest ↙', 'Ouest ←', 'Nord-Ouest ↖'];
+      const idx = Math.round(deg / 45) % 8;
+      return dirs[idx];
+    }
+
+    function formatPassageAgo(timestampMs) {
+      if (!timestampMs) return '';
+      const diffMin = Math.max(0, Math.round((Date.now() - timestampMs) / 60000));
+      const timeStr = new Date(timestampMs).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit', hour12: false });
+      if (diffMin < 1) return 'À l\'instant (' + timeStr + ')';
+      if (diffMin < 60) return 'Il y a ' + diffMin + ' min (' + timeStr + ')';
+      const h = Math.floor(diffMin / 60);
+      const m = diffMin % 60;
+      return 'Il y a ' + h + 'h' + (m < 10 ? '0' : '') + m + ' (' + timeStr + ')';
+    }
+
+    // 4. Paramètres radar & Cache des routes
+    const radarLat = {{ radar_default_lat }};
+    const radarLon = {{ radar_default_lon }};
+    const radarRadius = {{ radar_default_radius_nm }};
+    const radarMaxAlt = {{ radar_max_altitude_ft }};
+    const YQB_LON = -71.3933;
+
+    const routeClientCache = {};
+    let activeFlightsList = [];
+    let currentActiveIndex = 0;
+    let globalHistory = [];
+
+    // Recherche d'origine / destination de vol via notre proxy local Nginx
+    async function fetchFlightRouteInfo(callsign) {
+      if (!callsign) return null;
+      const c = callsign.trim().toUpperCase();
+      if (routeClientCache[c] !== undefined) return routeClientCache[c];
+
+      const aliases = [c];
+      if (c.startsWith('PTR')) aliases.push('POE' + c.slice(3));
+      if (c.startsWith('ROU')) aliases.push('RV' + c.slice(3));
+      if (c.startsWith('JZA')) aliases.push('QK' + c.slice(3));
+      if (c.startsWith('NRL')) aliases.push('N5' + c.slice(3));
+      if (c.startsWith('PSC')) aliases.push('P6' + c.slice(3));
+      if (c.startsWith('PVL')) aliases.push('PB' + c.slice(3));
+
+      for (let i = 0; i < aliases.length; i++) {
+        const cand = aliases[i];
+        try {
+          const res = await fetch('/api/route/' + encodeURIComponent(cand));
+          if (res.ok) {
+            const data = await res.json();
+            const fr = data && data.response && data.response.flightroute ? data.response.flightroute : null;
+            if (fr && fr.origin && (fr.origin.iata_code || fr.origin.icao_code)) {
+              const orig = fr.origin || {};
+              const origCode = orig.iata_code || orig.icao_code;
+              // Si adsbdb indique que l'avion part de YQB, c'est le tronçon de départ suivant : on l'ignore car le radar suit l'arrivée !
+              if (origCode && origCode !== 'YQB') {
+                const dest = fr.destination || {};
+                const airlineObj = fr.airline || {};
+                const info = {
+                  airline: getAirlineName(c) || airlineObj.name || null,
+                  origin: {
+                    code: origCode || '---',
+                    city: orig.municipality || 'Origine inconnue',
+                    name: orig.name || ''
+                  },
+                  destination: {
+                    code: dest.iata_code || dest.icao_code || 'YQB',
+                    city: dest.municipality || 'Québec',
+                    name: dest.name || 'Aéroport Jean-Lesage'
+                  }
+                };
+                routeClientCache[c] = info;
+                return info;
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      routeClientCache[c] = null;
+      return null;
+    }
+
+    // Calcul distance haversine en km
+    function calcDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    // 5. Interrogation du Radar ADS-B Live
+    async function scanRadar() {
+      const scanStatusEl = document.getElementById('radarScanStatus');
+      try {
+        const url = '/api/radar/' + radarLat.toFixed(4) + '/' + radarLon.toFixed(4) + '/' + radarRadius;
+        const res = await fetch(url);
+        if (!res.ok) {
+          if (scanStatusEl) scanStatusEl.textContent = 'Radar : Veille (pause réseau)';
+          return;
+        }
+
+        const data = await res.json();
+        const rawPlanes = data.ac || [];
+
+        // Filtrer les aéronefs basse altitude dans le couloir d'approche
+        const corridorPlanes = rawPlanes.filter(p => {
+          if (!p.alt_baro || p.alt_baro === 'ground') return false;
+          if (p.alt_baro > radarMaxAlt) return false;
+          if (p.lat === undefined || p.lon === undefined) return false;
+
+          // 1. Au Nord du domicile (approche Château-Richer / Neufchâtel)
+          if (p.lat < (radarLat - 0.005)) return false;
+          // 2. À l'Est de l'aéroport YQB
+          if (p.lon < YQB_LON) return false;
+          // 3. Cap orienté vers YQB (180° à 295°)
+          if (p.track !== undefined && p.track !== null && !(p.track >= 180 && p.track <= 295)) return false;
+
+          return true;
+        });
+
+        // Calculer distance exacte au domicile pour chaque vol
+        corridorPlanes.forEach(p => {
+          p.dist_home_km = calcDistanceKm(radarLat, radarLon, p.lat, p.lon);
+        });
+
+        // Trier par distance la plus proche
+        corridorPlanes.sort((a, b) => a.dist_home_km - b.dist_home_km);
+        activeFlightsList = corridorPlanes;
+
+        if (scanStatusEl) {
+          scanStatusEl.textContent = corridorPlanes.length > 0 
+            ? ('🚨 ' + corridorPlanes.length + ' appareil' + (corridorPlanes.length > 1 ? 's' : '') + ' en approche') 
+            : '☁️ Couloir libre • Scan actif';
+        }
+
+        renderDisplay();
+      } catch (e) {
+        if (scanStatusEl) scanStatusEl.textContent = 'Scan en attente...';
+      }
+    }
+
+    // 6. Rendu Kiosk : Bascule dynamique Actif / Standby
+    async function renderDisplay() {
+      if (isKioskSatMode) {
+        updateKioskFullMap(activeFlightsList);
+        return;
+      }
+      const activeSec = document.getElementById('activeMode');
+      const standbySec = document.getElementById('standbyMode');
+
+      if (activeFlightsList.length === 0) {
+        // AUCUN VOL EN COURS ➔ MODE VEILLE
+        activeSec.classList.add('hidden');
+        standbySec.classList.remove('hidden');
+        renderStandbyMode();
+        return;
+      }
+
+      // VOL DÉTECTÉ ➔ MODE VOL ACTIF MAJESTUEUX
+      standbySec.classList.add('hidden');
+      activeSec.classList.remove('hidden');
+
+      if (currentActiveIndex >= activeFlightsList.length) currentActiveIndex = 0;
+      const plane = activeFlightsList[currentActiveIndex];
+
+      const callsign = (plane.flight || plane.r || 'Inconnu').trim();
+      const typeCode = (plane.t || '').toUpperCase();
+      const typeName = aircraftNames[typeCode] || (typeCode ? ('Type ' + typeCode) : 'Aéronef civil');
+      const reg = (plane.r || '').trim();
+      let airline = getAirlineName(callsign);
+
+      // Récupérer l'origine du vol (en local ou via l'API)
+      let route = routeClientCache[callsign];
+      if (route === undefined) {
+        // Chercher si présent dans l'historique récent (avec origine valide autre que YQB)
+        const histMatch = globalHistory.find(h => h.flight === callsign && h.origin && h.origin.code !== 'YQB');
+        if (histMatch && histMatch.origin) {
+          route = {
+            airline: histMatch.airline,
+            origin: histMatch.origin,
+            destination: histMatch.destination || { code: 'YQB', city: 'Québec', name: 'Aéroport Jean-Lesage' }
+          };
+          routeClientCache[callsign] = route;
+        } else {
+          route = await fetchFlightRouteInfo(callsign);
+        }
+      }
+
+      if (route && route.airline) airline = route.airline;
+
+      // 1. Remplissage Numéro de vol & Compagnie
+      document.getElementById('activeFlightNumber').textContent = callsign;
+      document.getElementById('activeAirline').textContent = airline || 'Vol en approche';
+
+      // 2. Remplissage Origine & Destination (Point clé demandé !)
+      if (route && route.origin) {
+        document.getElementById('activeOriginCode').textContent = route.origin.code || '---';
+        document.getElementById('activeOriginCity').textContent = route.origin.city || 'Départ inconnu';
+        document.getElementById('activeOriginName').textContent = route.origin.name || (route.origin.country || '');
+      } else {
+        document.getElementById('activeOriginCode').textContent = '---';
+        document.getElementById('activeOriginCity').textContent = 'Recherche en cours...';
+        document.getElementById('activeOriginName').textContent = 'Origine ADS-B non encore indexée';
+      }
+
+      if (route && route.destination) {
+        document.getElementById('activeDestCode').textContent = route.destination.code || 'YQB';
+        document.getElementById('activeDestCity').textContent = route.destination.city || 'Québec';
+        document.getElementById('activeDestName').textContent = route.destination.name || 'Aéroport Jean-Lesage';
+      }
+
+      // 3. Remplissage Type d'appareil & Immatriculation (Point clé demandé !)
+      document.getElementById('activeAircraftName').textContent = typeName;
+      document.getElementById('activeAircraftType').textContent = typeCode || 'N/A';
+      document.getElementById('activeAircraftReg').textContent = reg || 'N/A';
+
+      // 4. Métriques de vol en direct
+      const altFt = Math.round(plane.alt_baro || 0);
+      const altM = Math.round(altFt * 0.3048);
+      document.getElementById('activeAltitude').innerHTML = altFt.toLocaleString() + ' <span style="font-size: 1.1rem; color: var(--text-muted);">ft</span>';
+      document.getElementById('activeAltMetric').textContent = altM.toLocaleString() + ' m';
+
+      // Tendance d'altitude
+      const altTrendEl = document.getElementById('activeAltTrend');
+      if (plane.baro_rate !== undefined && plane.baro_rate < -100) {
+        altTrendEl.textContent = '↘ En descente d\'approche';
+        altTrendEl.className = 'sub-orange';
+      } else if (plane.baro_rate !== undefined && plane.baro_rate > 100) {
+        altTrendEl.textContent = '↗ En montée';
+        altTrendEl.className = 'sub-green';
+      } else {
+        altTrendEl.textContent = '➔ Vol en palier';
+        altTrendEl.className = 'sub-cyan';
+      }
+
+      // Distance et Vitesse
+      const distKm = plane.dist_home_km !== undefined ? plane.dist_home_km.toFixed(1) : '?';
+      document.getElementById('activeDistance').innerHTML = distKm + ' <span style="font-size: 1.1rem; color: var(--text-muted);">km</span>';
+      const distDescEl = document.getElementById('activeDistanceDesc');
+      if (plane.dist_home_km < 1.5) {
+        distDescEl.textContent = '🚨 Directement au-dessus de la maison !';
+        distDescEl.className = 'sub-orange';
+      } else {
+        distDescEl.textContent = 'En approche dans le couloir';
+        distDescEl.className = 'sub-green';
+      }
+
+      const speedKmh = Math.round((plane.gs || 0) * 1.852);
+      document.getElementById('activeSpeed').innerHTML = speedKmh + ' <span style="font-size: 1.1rem; color: var(--text-muted);">km/h</span>';
+      document.getElementById('activeSpeedKts').textContent = Math.round(plane.gs || 0) + ' noeuds';
+
+      // Cap & Boussole
+      document.getElementById('activeHeading').textContent = Math.round(plane.track || 0) + '°';
+      document.getElementById('activeCompass').textContent = getCompass(plane.track);
+
+      // Orientation de l'icône avion
+      const planeRot = plane.track || 0;
+      document.getElementById('activePlaneIcon').style.transform = 'rotate(' + planeRot + 'deg)';
+      document.getElementById('vectorPlaneIcon').style.transform = 'translate(-50%, -50%) rotate(' + planeRot + 'deg)';
+
+      // Multi-vols navigation si > 1
+      const stripEl = document.getElementById('multiFlightsStrip');
+      if (activeFlightsList.length > 1) {
+        stripEl.classList.remove('hidden');
+        stripEl.innerHTML = activeFlightsList.map((p, idx) => {
+          const fn = (p.flight || p.r || 'Vol ' + (idx + 1)).trim();
+          return '<div class="flight-pill ' + (idx === currentActiveIndex ? 'active' : '') + '" onclick="selectActiveFlight(' + idx + ')">✈️ ' + fn + ' (' + (p.dist_home_km || 0).toFixed(1) + ' km)</div>';
+        }).join('');
+      } else {
+        stripEl.classList.add('hidden');
+      }
+
+      // Mise à jour de la mini-carte satellite d'approche
+      updateKioskMiniMap(plane);
+    }
+
+    function selectActiveFlight(idx) {
+      currentActiveIndex = idx;
+      renderDisplay();
+    }
+
+    // Rotation automatique entre vols actifs toutes les 8 secondes si multiples
+    setInterval(() => {
+      if (activeFlightsList.length > 1) {
+        currentActiveIndex = (currentActiveIndex + 1) % activeFlightsList.length;
+        renderDisplay();
+      }
+    }, 8000);
+
+    // 7. Rendu du Mode Veille (avec Dernier vol et Statistiques 24h)
+    function renderStandbyMode() {
+      if (!globalHistory || globalHistory.length === 0) return;
+
+      const last = globalHistory[0];
+      if (last) {
+        const flightNum = (last.flight || last.registration || last.hex || 'Vol').trim();
+        const typeName = last.typeName || (last.type ? ('Type ' + last.type) : 'Aéronef');
+        const airline = last.airline || '';
+        const minAltFt = typeof last.min_alt_ft === 'number' ? last.min_alt_ft : 0;
+        const closestKm = last.closest_dist_km !== undefined ? last.closest_dist_km : '?';
+
+        document.getElementById('lastFlightNumber').textContent = flightNum;
+        document.getElementById('lastFlightAirline').textContent = airline ? ('• ' + airline) : '';
+        document.getElementById('lastFlightType').textContent = typeName + (last.registration ? (' (' + last.registration + ')') : '');
+        document.getElementById('lastFlightPassageTime').textContent = formatPassageAgo(last.last_seen || last.first_seen);
+        document.getElementById('lastFlightMeta').textContent = 'Passage à ' + minAltFt.toLocaleString() + ' ft (' + Math.round(minAltFt * 0.3048) + ' m) • Plus proche : ' + closestKm + ' km ' + (last.compass || '');
+
+        // Origine du dernier vol
+        if (last.origin) {
+          document.getElementById('lastOriginCode').textContent = last.origin.code || '---';
+          document.getElementById('lastOriginCity').textContent = last.origin.city || (last.origin.country || 'Canada');
+        } else {
+          document.getElementById('lastOriginCode').textContent = '---';
+          document.getElementById('lastOriginCity').textContent = 'Inconnue';
+        }
+
+        if (last.destination) {
+          document.getElementById('lastDestCode').textContent = last.destination.code || 'YQB';
+        }
+      }
+
+      // Statistiques 24h
+      document.getElementById('statPassagesToday').textContent = globalHistory.length + ' vol' + (globalHistory.length > 1 ? 's' : '');
+
+      const lowest = globalHistory.reduce((prev, curr) => (curr.min_alt_ft < prev.min_alt_ft ? curr : prev), globalHistory[0]);
+      if (lowest) {
+        document.getElementById('statLowestToday').textContent = lowest.min_alt_ft.toLocaleString() + ' ft';
+      }
+
+      const closest = globalHistory.reduce((prev, curr) => ((curr.closest_dist_km || 999) < (prev.closest_dist_km || 999) ? curr : prev), globalHistory[0]);
+      if (closest) {
+        document.getElementById('statClosestToday').textContent = closest.closest_dist_km + ' km';
+      }
+    }
+
+    // 8. Chargement de l'historique 24h (history.json)
+    async function loadHistory() {
+      try {
+        const res = await fetch('/history.json?t=' + Date.now(), {
+          cache: 'no-store',
+          headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
+        });
+        if (res.ok) {
+          const list = await res.json();
+          globalHistory = Array.isArray(list) ? list : [];
+          if (activeFlightsList.length === 0) {
+            renderStandbyMode();
+          }
+        }
+      } catch (e) {}
+    }
+
+    // 9. Chargement de la télémétrie système (system_stats.json)
+    let kioskPeakRange = localStorage.getItem('kiosk_peak_range') || '1h';
+    let lastKioskStats = null;
+
+    function cycleKioskPeakRange() {
+      const ranges = ['1h', '6h', '24h', '15m'];
+      const curIdx = ranges.indexOf(kioskPeakRange);
+      kioskPeakRange = ranges[(curIdx + 1) % ranges.length];
+      localStorage.setItem('kiosk_peak_range', kioskPeakRange);
+      updateKioskPeaksDisplay();
+    }
+
+    function updateKioskPeaksDisplay() {
+      const rangeEl = document.getElementById('kioskPeakRange');
+      if (rangeEl) rangeEl.textContent = kioskPeakRange;
+
+      if (!lastKioskStats || !lastKioskStats.peaks) return;
+      const p = lastKioskStats.peaks[kioskPeakRange];
+      if (!p) return;
+
+      const cpuEl = document.getElementById('kioskPeakCpuVal');
+      const tempEl = document.getElementById('kioskPeakTempVal');
+      const ramEl = document.getElementById('kioskPeakRamVal');
+
+      if (cpuEl && p.cpu) cpuEl.textContent = p.cpu.val.toFixed(1) + '%';
+      if (tempEl && p.temp) tempEl.textContent = (p.temp.val != null ? p.temp.val.toFixed(1) : '--') + '°C';
+      if (ramEl && p.ram) ramEl.textContent = p.ram.val.toFixed(1) + '%';
+
+      // Résumé 24h pour le mode veille
+      const p24 = lastKioskStats.peaks['24h'];
+      const standbyPeaksEl = document.getElementById('statPeaksSummary');
+      if (standbyPeaksEl && p24) {
+        const c24 = p24.cpu ? (p24.cpu.val.toFixed(1) + '%') : '--';
+        const t24 = (p24.temp && p24.temp.val != null) ? (p24.temp.val.toFixed(1) + '°C') : '--';
+        const r24 = p24.ram ? (p24.ram.val.toFixed(1) + '%') : '--';
+        standbyPeaksEl.textContent = c24 + ' • ' + t24 + ' • ' + r24;
+      }
+    }
+
+    async function loadSystemTelemetry() {
+      try {
+        const res = await fetch('/system_stats.json?t=' + Date.now(), {
+          cache: 'no-store',
+          headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
+        });
+        if (res.ok) {
+          const stats = await res.json();
+          lastKioskStats = stats;
+          const cpu = Math.round(stats.cpu_percent || 0);
+          const ram = Math.round((stats.memory && stats.memory.percent) || 0);
+          const temp = Math.round(stats.cpu_temp || 0);
+          const uptime = stats.uptime || '';
+
+          const chipCpu = document.getElementById('chipCpu');
+          const chipTemp = document.getElementById('chipTemp');
+          const chipRam = document.getElementById('chipRam');
+          const cpuDot = document.getElementById('cpuDot');
+          const footTel = document.getElementById('footerTelemetry');
+
+          if (chipCpu) chipCpu.textContent = cpu + '%';
+          if (chipTemp) chipTemp.textContent = temp + '°C';
+          if (chipRam) chipRam.textContent = ram + '%';
+
+          if (cpuDot) {
+            cpuDot.style.background = cpu > 80 ? 'var(--red)' : (cpu > 50 ? 'var(--yellow)' : 'var(--green)');
+            cpuDot.style.boxShadow = '0 0 6px ' + cpuDot.style.background;
+          }
+
+          if (footTel && uptime) {
+            footTel.textContent = 'Serveur GLaDOS • Uptime: ' + uptime + ' • SSD: ' + (stats.disk ? stats.disk.percent : 0) + '%';
+          }
+
+          updateKioskPeaksDisplay();
+        }
+      } catch (e) {}
+    }
+
+    // 10. Cartes Satellites Google pour Kiosk
+    const KIOSK_NEIGHBORHOOD_BOUNDS = [
+      [46.818, -71.368],
+      [46.858, -71.310]
+    ];
+
+    let kioskMiniMap = null;
+    let kioskMiniPlaneMarker = null;
+    let kioskMiniTrail = null;
+
+    let isKioskSatMode = false;
+    let kioskFullMap = null;
+    const kioskFullMarkers = {};
+
+    function createKioskPlaneSvg(color) {
+      return '<svg class="plane-svg" viewBox="0 0 100 100" fill="' + color + '" stroke="#ffffff" stroke-width="4"><path d="M 50,5 L 56,36 L 95,50 L 95,58 L 56,53 L 55,75 L 68,85 L 68,92 L 50,88 L 32,92 L 32,85 L 45,75 L 44,53 L 5,58 L 5,50 L 44,36 Z" /></svg>';
+    }
+
+    function initKioskMiniMap() {
+      try {
+        const el = document.getElementById('kioskActiveMiniMap');
+        if (!el || kioskMiniMap) return;
+
+        kioskMiniMap = L.map('kioskActiveMiniMap', {
+          zoomControl: false,
+          attributionControl: false
+        });
+
+        kioskMiniMap.fitBounds(KIOSK_NEIGHBORHOOD_BOUNDS);
+
+        L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+          maxZoom: 20,
+          subdomains: ['0', '1', '2', '3']
+        }).addTo(kioskMiniMap);
+
+        // Maison
+        const hIcon = L.divIcon({
+          className: 'house-marker-icon',
+          html: '<div class="house-pulse-wrapper"><div class="house-pulse-ring"></div><div class="house-pin">🏠</div></div>',
+          iconSize: [38, 38],
+          iconAnchor: [19, 19]
+        });
+        L.marker([radarLat, radarLon], { icon: hIcon, zIndexOffset: 1000 }).addTo(kioskMiniMap);
+
+        // Anneaux 500m & 1km
+        L.circle([radarLat, radarLon], { radius: 500, color: '#ff7700', weight: 1.5, dashArray: '4, 6', fillColor: '#ff7700', fillOpacity: 0.04 }).addTo(kioskMiniMap);
+        L.circle([radarLat, radarLon], { radius: 1000, color: '#ff7700', weight: 1.2, dashArray: '3, 8', fillColor: '#ff7700', fillOpacity: 0.02 }).addTo(kioskMiniMap);
+
+        // Couloir d'approche RWY 24
+        L.polygon([
+          [46.864, -71.306], [46.860, -71.314],
+          [46.812, -71.369], [46.818, -71.361]
+        ], { color: '#00d2ff', weight: 1.5, fillColor: '#00d2ff', fillOpacity: 0.08, dashArray: '4, 6' }).addTo(kioskMiniMap);
+
+        L.polyline([[46.862, -71.310], [46.815, -71.365]], { color: '#38bdf8', weight: 2, opacity: 0.8 }).addTo(kioskMiniMap);
+
+        // Repères
+        L.marker([46.845, -71.368], { icon: L.divIcon({ className: 'boundary-tag', html: '◄ L\'ORMIÈRE' }) }).addTo(kioskMiniMap);
+        L.marker([46.857, -71.325], { icon: L.divIcon({ className: 'boundary-tag', html: 'BASTIEN ►' }) }).addTo(kioskMiniMap);
+
+      } catch (err) {
+        console.warn("Erreur init kiosk mini map:", err);
+      }
+    }
+
+    function updateKioskMiniMap(plane) {
+      if (!plane) return;
+      const trackEl = document.getElementById('kioskMiniTrack');
+      if (trackEl) trackEl.textContent = Math.round(plane.track || 225) + '°';
+
+      if (!kioskMiniMap) {
+        initKioskMiniMap();
+      }
+      if (!kioskMiniMap) return;
+
+      setTimeout(() => {
+        kioskMiniMap.invalidateSize();
+      }, 50);
+
+      const lat = plane.lat;
+      const lon = plane.lon;
+      const track = plane.track || 225;
+      const flight = (plane.flight || plane.r || 'Vol').trim();
+      const alt = plane.alt_baro || 0;
+
+      if (lat && lon) {
+        if (kioskMiniPlaneMarker) {
+          kioskMiniPlaneMarker.setLatLng([lat, lon]);
+          const svgEl = kioskMiniPlaneMarker.getElement() ? kioskMiniPlaneMarker.getElement().querySelector('.plane-svg') : null;
+          if (svgEl) svgEl.style.transform = 'rotate(' + track + 'deg)';
+          const pill = kioskMiniPlaneMarker.getElement() ? kioskMiniPlaneMarker.getElement().querySelector('.plane-label-pill') : null;
+          if (pill) pill.textContent = flight + ' • ' + alt.toLocaleString() + ' pi';
+          kioskMiniTrail.addLatLng([lat, lon]);
+        } else {
+          const customIcon = L.divIcon({
+            className: 'plane-marker-icon',
+            html: '<div class="plane-svg-wrap"><div class="plane-label-pill descending">' + flight + ' • ' + alt.toLocaleString() + ' pi</div>' + createKioskPlaneSvg('#4ade80') + '</div>',
+            iconSize: [42, 42],
+            iconAnchor: [21, 21]
+          });
+          kioskMiniPlaneMarker = L.marker([lat, lon], { icon: customIcon, zIndexOffset: 800 }).addTo(kioskMiniMap);
+          setTimeout(() => {
+            const svgEl = kioskMiniPlaneMarker.getElement() ? kioskMiniPlaneMarker.getElement().querySelector('.plane-svg') : null;
+            if (svgEl) svgEl.style.transform = 'rotate(' + track + 'deg)';
+          }, 50);
+          kioskMiniTrail = L.polyline([[lat, lon]], { color: '#4ade80', weight: 2.5, opacity: 0.7, dashArray: '4, 6' }).addTo(kioskMiniMap);
+        }
+      }
+    }
+
+    function initKioskFullMap() {
+      try {
+        const el = document.getElementById('kioskFullMap');
+        if (!el || kioskFullMap) return;
+
+        kioskFullMap = L.map('kioskFullMap', {
+          zoomControl: true,
+          attributionControl: false
+        });
+
+        kioskFullMap.fitBounds(KIOSK_NEIGHBORHOOD_BOUNDS);
+
+        L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+          maxZoom: 20,
+          subdomains: ['0', '1', '2', '3']
+        }).addTo(kioskFullMap);
+
+        // Maison
+        const hIcon = L.divIcon({
+          className: 'house-marker-icon',
+          html: '<div class="house-pulse-wrapper"><div class="house-pulse-ring"></div><div class="house-pin">🏠</div></div>',
+          iconSize: [40, 40],
+          iconAnchor: [20, 20]
+        });
+        L.marker([radarLat, radarLon], { icon: hIcon, zIndexOffset: 1000 }).addTo(kioskFullMap);
+
+        // Cercles de distance
+        L.circle([radarLat, radarLon], { radius: 500, color: '#ff7700', weight: 1.5, dashArray: '5, 8', fillColor: '#ff7700', fillOpacity: 0.04 }).addTo(kioskFullMap);
+        L.circle([radarLat, radarLon], { radius: 1000, color: '#ff7700', weight: 1.2, dashArray: '4, 10', fillColor: '#ff7700', fillOpacity: 0.02 }).addTo(kioskFullMap);
+
+        // Tracé couloir
+        L.polygon([
+          [46.864, -71.306], [46.860, -71.314],
+          [46.812, -71.369], [46.818, -71.361]
+        ], { color: '#00d2ff', weight: 1.5, fillColor: '#00d2ff', fillOpacity: 0.08, dashArray: '5, 6' }).addTo(kioskFullMap);
+
+        L.polyline([[46.862, -71.310], [46.815, -71.365]], { color: '#38bdf8', weight: 2.5, opacity: 0.8 }).addTo(kioskFullMap);
+
+        // Repères
+        L.marker([46.845, -71.368], { icon: L.divIcon({ className: 'boundary-tag', html: '◄ BD DE L\'ORMIÈRE' }) }).addTo(kioskFullMap);
+        L.marker([46.857, -71.325], { icon: L.divIcon({ className: 'boundary-tag', html: 'BD BASTIEN ►' }) }).addTo(kioskFullMap);
+
+      } catch (err) {
+        console.warn("Erreur init kiosk full map:", err);
+      }
+    }
+
+    function resetKioskFullMapBounds() {
+      if (kioskFullMap) {
+        kioskFullMap.flyToBounds(KIOSK_NEIGHBORHOOD_BOUNDS, { duration: 0.8 });
+      }
+    }
+
+    function toggleKioskSatMode() {
+      isKioskSatMode = !isKioskSatMode;
+      const fullSec = document.getElementById('kioskFullSatMode');
+      const activeSec = document.getElementById('activeMode');
+      const standbySec = document.getElementById('standbyMode');
+      const btn = document.getElementById('btnKioskSatToggle');
+
+      if (isKioskSatMode) {
+        if (activeSec) activeSec.classList.add('hidden');
+        if (standbySec) standbySec.classList.add('hidden');
+        if (fullSec) fullSec.classList.remove('hidden');
+        if (btn) btn.style.background = 'rgba(0, 210, 255, 0.2)';
+
+        if (!kioskFullMap) {
+          initKioskFullMap();
+        }
+        if (kioskFullMap) {
+          setTimeout(() => {
+            kioskFullMap.invalidateSize();
+            updateKioskFullMap(activeFlightsList);
+          }, 150);
+        }
+      } else {
+        if (fullSec) fullSec.classList.add('hidden');
+        if (btn) btn.style.background = '';
+        renderDisplay();
+      }
+    }
+
+    function updateKioskFullMap(planes) {
+      if (!kioskFullMap) return;
+      const activeHexes = new Set();
+
+      (planes || []).forEach(p => {
+        const hex = p.hex || p.flight;
+        if (!hex || !p.lat || !p.lon) return;
+        activeHexes.add(hex);
+
+        const lat = p.lat;
+        const lon = p.lon;
+        const track = p.track || 225;
+        const alt = p.alt_baro || 0;
+        const flightCode = (p.flight || p.r || hex).trim();
+        const isApproaching = (track >= 200 && track <= 250);
+        const color = isApproaching ? '#4ade80' : '#00d2ff';
+
+        if (kioskFullMarkers[hex]) {
+          const item = kioskFullMarkers[hex];
+          item.marker.setLatLng([lat, lon]);
+          const svgEl = item.marker.getElement() ? item.marker.getElement().querySelector('.plane-svg') : null;
+          if (svgEl) svgEl.style.transform = 'rotate(' + track + 'deg)';
+          const pill = item.marker.getElement() ? item.marker.getElement().querySelector('.plane-label-pill') : null;
+          if (pill) pill.textContent = flightCode + ' • ' + alt.toLocaleString() + ' pi';
+          item.trail.addLatLng([lat, lon]);
+        } else {
+          const customIcon = L.divIcon({
+            className: 'plane-marker-icon',
+            html: '<div class="plane-svg-wrap"><div class="plane-label-pill ' + (isApproaching ? 'descending' : '') + '">' + flightCode + ' • ' + alt.toLocaleString() + ' pi</div>' + createKioskPlaneSvg(color) + '</div>',
+            iconSize: [44, 44],
+            iconAnchor: [22, 22]
+          });
+          const marker = L.marker([lat, lon], { icon: customIcon, zIndexOffset: 800 }).addTo(kioskFullMap);
+          setTimeout(() => {
+            const svgEl = marker.getElement() ? marker.getElement().querySelector('.plane-svg') : null;
+            if (svgEl) svgEl.style.transform = 'rotate(' + track + 'deg)';
+          }, 50);
+          const trail = L.polyline([[lat, lon]], { color: color, weight: 2.5, opacity: 0.6, dashArray: '4, 6' }).addTo(kioskFullMap);
+          kioskFullMarkers[hex] = { marker, trail };
+        }
+      });
+
+      Object.keys(kioskFullMarkers).forEach(hex => {
+        if (!activeHexes.has(hex)) {
+          kioskFullMap.removeLayer(kioskFullMarkers[hex].marker);
+          kioskFullMap.removeLayer(kioskFullMarkers[hex].trail);
+          delete kioskFullMarkers[hex];
+        }
+      });
+    }
+
+    // 11. Boucles de surveillance et d'actualisation
+    scanRadar();
+    loadHistory();
+    loadSystemTelemetry();
+
+    // Actualisation haute fréquence pour réactivité salon
+    setInterval(scanRadar, 10000);          // Toutes les 10s pour les positions live
+    setInterval(loadHistory, 15000);        // Toutes les 15s pour l'historique et origines
+    setInterval(loadSystemTelemetry, 8000);  // Toutes les 8s pour la télémétrie
+  </script>
+</body>
+</html>

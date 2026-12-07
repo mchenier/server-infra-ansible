@@ -1,0 +1,23 @@
+---
+- name: Déployer Tailscale (Mesh VPN + SSH)
+  community.docker.docker_container:
+    name: tailscale
+    image: "tailscale/tailscale:latest"
+    pull: true
+    state: started
+    restart_policy: unless-stopped
+    network_mode: host
+    capabilities:
+      - NET_ADMIN
+      - NET_RAW
+    devices:
+      - "/dev/net/tun:/dev/net/tun:rwm"
+    env:
+      TS_HOSTNAME: "{{ tailscale_hostname }}"
+      TS_STATE_DIR: "/var/lib/tailscale"
+      TS_USERSPACE: "false"
+      TS_AUTHKEY: "{{ tailscale_auth_key }}"
+      TS_EXTRA_ARGS: "{{ tailscale_extra_args }}"
+    volumes:
+      - "{{ tailscale_state_dir }}:/var/lib/tailscale"
+  no_log: true

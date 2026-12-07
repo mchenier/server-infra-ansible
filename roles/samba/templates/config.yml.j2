@@ -1,0 +1,50 @@
+auth:
+  - user: {{ samba_user }}
+    group: {{ samba_user }}
+    uid: 1000
+    gid: 1000
+    password: "{{ samba_password }}"
+
+global:
+  - "stat cache = no"
+  - "smb2 leases = no"
+  - "hosts allow = 127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10"
+
+share:
+  - name: portal
+    comment: "Aperture Portal - Tous les Disques et Partages"
+    path: /shares
+    browsable: yes
+    readonly: no
+    guestok: no
+    validusers: {{ samba_user }}
+    writelist: {{ samba_user }}
+    options:
+      - "force user = {{ samba_user }}"
+      - "force group = {{ samba_user }}"
+{% for name, s in (usb_shares | dictsort) %}
+  - name: {{ name }}
+    comment: "{{ s.comment | default(name) }}"
+    path: /shares/{{ name }}
+    browsable: yes
+    readonly: no
+    guestok: no
+    validusers: {{ samba_user }}
+    writelist: {{ samba_user }}
+    options:
+      - "force user = {{ samba_user }}"
+      - "force group = {{ samba_user }}"
+{% endfor %}
+{% for name, s in (samba_local_shares | dictsort) %}
+  - name: {{ name }}
+    comment: "{{ s.comment | default(name) }}"
+    path: /shares/{{ name }}
+    browsable: yes
+    readonly: no
+    guestok: no
+    validusers: {{ samba_user }}
+    writelist: {{ samba_user }}
+    options:
+      - "force user = {{ samba_user }}"
+      - "force group = {{ samba_user }}"
+{% endfor %}

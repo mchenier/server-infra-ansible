@@ -1,0 +1,19 @@
+{
+    servers {
+        protocols h1 h2
+    }
+}
+
+{{ duckdns_domain }}:{{ fileshare_https_port }} {
+    tls {
+        dns duckdns {{ duckdns_token }}
+    }
+    request_body {
+        max_size 20GB
+    }
+    redir /share /public/share/ 308
+    redir /share/* /public{uri} 308
+    reverse_proxy filebrowser:80 {
+        flush_interval -1
+    }
+}

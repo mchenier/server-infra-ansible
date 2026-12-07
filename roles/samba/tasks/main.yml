@@ -1,0 +1,46 @@
+---
+- name: Créer les volumes Docker dynamiques pour disques USB (si définis)
+  community.docker.docker_volume:
+    name: "samba_usb_{{ item.key }}"
+    state: present
+    driver_options:
+      type: "{{ 'ntfs3' if item.value.fstype == 'ntfs' else item.value.fstype }}"
+      device: "/dev/disk/by-uuid/{{ item.value.uuid }}"
+      o: >-
+        {%- set opts = item.value.options | default('uid=1000,gid=1000,umask=000') -%}
+        {{ (opts ~ ',force') if (item.value.fstype in ['ntfs', 'ntfs3'] and 'force' not in opts) else opts }}
+  loop: "{{ usb_shares | dict2items }}"
+
+- name: Générer Samba config.yml
+  ansible.builtin.template:
+    src: config.yml.j2
+    dest: "{{ samba_config_dir }}/config.yml"
+    mode: "0640"
+  no_log: true
+  notify: Restart samba-server
+
+- name: Construire les volumes Samba (disques USB + partages locaux)
+  ansible.builtin.set_fact:
+    samba_volumes: >-
+      {%- set vols = [samba_config_dir ~ '/config.yml:/data/config.yml:ro'] -%}
+      {%- for name, s in (usb_shares | dictsort) -%}
+        {%- set _ = vols.append('samba_usb_' ~ name ~ ':/shares/' ~ name) -%}
+      {%- endfor -%}
+      {%- for name, s in (samba_local_shares | dictsort) -%}
+        {%- set _ = vols.append(s.path ~ ':/shares/' ~ name) -%}
+      {%- endfor -%}
+      {{ vols }}
+
+- name: Déployer Samba (network_mode host)
+  community.docker.docker_container:
+    name: samba-server
+    image: "crazymax/samba:latest"
+    pull: true
+    state: started
+    restart_policy: unless-stopped
+    network_mode: host
+    env:
+      TZ: "{{ timezone }}"
+      CONFIG_FILE: "/data/config.yml"
+      SAMBA_HOSTS_ALLOW: "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10"
+    volumes: "{{ samba_volumes }}"

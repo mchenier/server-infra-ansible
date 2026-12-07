@@ -1,0 +1,75 @@
+---
+- name: Générer les pages HTML du dashboard Aperture Portal
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ dashboard_dir }}/{{ item }}"
+    mode: "0644"
+  loop:
+    - index.html
+    - radar.html
+    - kiosk.html
+    - corridor.html
+    - deals.html
+  notify: Restart portal-dashboard
+
+- name: Déployer nginx.conf du dashboard
+  ansible.builtin.copy:
+    src: nginx.conf
+    dest: "{{ dashboard_dir }}/nginx.conf"
+    mode: "0644"
+  notify: Restart portal-dashboard
+
+- name: Copier les assets graphiques (logo, badge, favicons)
+  ansible.builtin.copy:
+    src: "assets/{{ item }}"
+    dest: "{{ dashboard_dir }}/{{ item }}"
+    mode: "0644"
+  loop:
+    - portal_logo.png
+    - portal_badge.png
+    - favicon.png
+    - favicon.ico
+
+- name: Déployer le serveur web Nginx (portal-dashboard)
+  community.docker.docker_container:
+    name: portal-dashboard
+    image: "nginx:alpine"
+    pull: true
+    state: started
+    restart_policy: unless-stopped
+    ports:
+      - "{{ dashboard_port }}:80"
+    volumes:
+      - "{{ dashboard_dir }}:/usr/share/nginx/html:ro"
+      - "{{ dashboard_dir }}/nginx.conf:/etc/nginx/conf.d/default.conf:ro"
+      - "{{ role_path }}/files/vendor:/usr/share/nginx/html/vendor:ro"
+
+- name: Déployer l'enregistreur de radar aérien (radar-recorder)
+  community.docker.docker_container:
+    name: radar-recorder
+    image: "python:3-alpine"
+    pull: true
+    state: started
+    restart_policy: unless-stopped
+    network_mode: host
+    env:
+      RADAR_LAT: "{{ radar_default_lat | string }}"
+      RADAR_LON: "{{ radar_default_lon | string }}"
+      RADAR_RADIUS: "{{ radar_default_radius_nm | string }}"
+      MAX_ALT_FT: "{{ radar_max_altitude_ft | string }}"
+      HISTORY_FILE: "/data/history.json"
+      POLL_INTERVAL: "15"
+      RETENTION_HOURS: "24"
+    volumes:
+      - "{{ dashboard_dir }}:/data"
+      - "{{ playbook_dir | dirname }}/scripts:/app:ro"
+      - "/usr/share/fonts:/usr/share/fonts:ro"
+      - "/tmp/tile_cache:/tmp/tile_cache"
+      - "/mnt:/mnt:ro"
+      - "/var/spool/cron/crontabs:/host_crontabs:ro"
+      - "{{ base_data_path }}/luckybackup/config/.luckyBackup/schedule:/luckybackup_schedule:ro"
+      - "{{ base_data_path }}/duplicati/config:/duplicati_config:ro"
+    command:
+      - sh
+      - -c
+      - "pip install -q Pillow && python -u /app/radar_recorder.py"

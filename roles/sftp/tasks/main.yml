@@ -1,0 +1,121 @@
+---
+- name: Construire la liste des utilisateurs SFTP supplémentaires
+  ansible.builtin.set_fact:
+    sftp_extra_folders: >-
+      {%- set out = [
+        {'name': 'shared_data', 'description': 'Dossier partage commun', 'mapped_path': '/srv/sftp/data/shared_data'},
+        {'name': sftp_user_username, 'description': 'Dossier prive ' ~ sftp_user_username, 'mapped_path': '/srv/sftp/data/' ~ sftp_user_username}
+      ] -%}
+      {%- for u, cfg in (sftp_additional_users | dictsort) -%}
+        {%- set _ = out.append({'name': u, 'description': 'Dossier prive ' ~ u, 'mapped_path': '/srv/sftp/data/' ~ u}) -%}
+      {%- endfor -%}
+      {%- if sftp_roms_dir != '' -%}
+        {%- set _ = out.append({'name': 'Roms', 'description': 'Jeux et Emulateurs Roms (Lecture seule)', 'mapped_path': '/srv/roms'}) -%}
+      {%- endif -%}
+      {%- if sftp_switch_dir != '' -%}
+        {%- set _ = out.append({'name': 'Switch', 'description': 'Jeux Nintendo Switch (Lecture seule)', 'mapped_path': '/srv/switch'}) -%}
+      {%- endif -%}
+      {{ out }}
+    sftp_all_users_list: >-
+      {%- set base_perms = {'/': ['list'], ('/' ~ sftp_user_username): ['*'], '/shared_data': ['*']} -%}
+      {%- if sftp_roms_dir != '' -%}{% set _ = base_perms.update({'/Roms': ['list', 'download']}) %}{%- endif -%}
+      {%- if sftp_switch_dir != '' -%}{% set _ = base_perms.update({'/Switch': ['list', 'download']}) %}{%- endif -%}
+      {%- set base_vf = [
+        {'name': sftp_user_username, 'virtual_path': '/' ~ sftp_user_username},
+        {'name': 'shared_data', 'virtual_path': '/shared_data'}
+      ] -%}
+      {%- if sftp_roms_dir != '' -%}{% set _ = base_vf.append({'name': 'Roms', 'virtual_path': '/Roms'}) %}{%- endif -%}
+      {%- if sftp_switch_dir != '' -%}{% set _ = base_vf.append({'name': 'Switch', 'virtual_path': '/Switch'}) %}{%- endif -%}
+      {%- set users = [{
+        'username': sftp_user_username,
+        'password': sftp_user_password,
+        'status': 1,
+        'home_dir': '/srv/sftp/home/' ~ sftp_user_username,
+        'permissions': base_perms,
+        'virtual_folders': base_vf
+      }] -%}
+      {%- for u, cfg in (sftp_additional_users | dictsort) -%}
+        {%- set u_perms = {'/': ['list'], ('/' ~ u): ['*'], '/shared_data': ['*']} -%}
+        {%- if sftp_roms_dir != '' -%}{% set _ = u_perms.update({'/Roms': ['list', 'download']}) %}{%- endif -%}
+        {%- if sftp_switch_dir != '' -%}{% set _ = u_perms.update({'/Switch': ['list', 'download']}) %}{%- endif -%}
+        {%- set u_vf = [
+          {'name': u, 'virtual_path': '/' ~ u},
+          {'name': 'shared_data', 'virtual_path': '/shared_data'}
+        ] -%}
+        {%- if sftp_roms_dir != '' -%}{% set _ = u_vf.append({'name': 'Roms', 'virtual_path': '/Roms'}) %}{%- endif -%}
+        {%- if sftp_switch_dir != '' -%}{% set _ = u_vf.append({'name': 'Switch', 'virtual_path': '/Switch'}) %}{%- endif -%}
+        {%- set _ = users.append({
+          'username': u,
+          'password': cfg.password,
+          'status': 1,
+          'home_dir': '/srv/sftp/home/' ~ u,
+          'permissions': u_perms,
+          'virtual_folders': u_vf
+        }) -%}
+      {%- endfor -%}
+      {{ users }}
+    sftp_admins_list: >-
+      {{
+        [
+          {'username': sftp_admin_username, 'password': sftp_admin_password, 'status': 1, 'permissions': ['*']},
+          {'username': 'martbob', 'password': sftp_admin_password, 'status': 1, 'permissions': ['*']}
+        ] | unique
+      }}
+  no_log: true
+
+- name: Générer initial_users.json pour SFTPGo
+  ansible.builtin.copy:
+    dest: "{{ sftp_config_dir }}/initial_users.json"
+    mode: "0640"
+    content: "{{ {'folders': sftp_extra_folders, 'admins': sftp_admins_list, 'users': sftp_all_users_list} | to_nice_json }}\n"
+  no_log: true
+  notify: Restart sftpgo
+
+- name: Construire la liste des volumes SFTPGo
+  ansible.builtin.set_fact:
+    sftp_volumes: >-
+      {{
+        [
+          sftp_config_dir ~ ':/var/lib/sftpgo',
+          sftp_storage_dir ~ ':/srv/sftp'
+        ]
+        + ([sftp_roms_dir ~ ':/srv/roms:ro'] if sftp_roms_dir != '' else [])
+        + ([sftp_switch_dir ~ ':/srv/switch:ro'] if sftp_switch_dir != '' else [])
+      }}
+
+- name: Déployer SFTPGo
+  community.docker.docker_container:
+    name: sftpgo
+    image: "drakkan/sftpgo:alpine"
+    pull: true
+    state: started
+    restart_policy: unless-stopped
+    ports:
+      - "{{ sftp_port }}:2022"
+      - "{{ sftp_web_port }}:8080"
+    env:
+      SFTPGO_HTTPD__BINDINGS__0__PORT: "8080"
+      SFTPGO_HTTPD__BINDINGS__0__ADDRESS: "0.0.0.0"
+      SFTPGO_SFTPD__BINDINGS__0__PORT: "2022"
+      SFTPGO_SFTPD__BINDINGS__0__ADDRESS: "0.0.0.0"
+      SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN: "true"
+      SFTPGO_DEFAULT_ADMIN_USERNAME: "{{ sftp_admin_username }}"
+      SFTPGO_DEFAULT_ADMIN_PASSWORD: "{{ sftp_admin_password }}"
+      SFTPGO_LOADDATA_FROM: "/var/lib/sftpgo/initial_users.json"
+      SFTPGO_LOADDATA_MODE: "1"
+      SFTPGO_LOADDATA_CLEAN: "false"
+    volumes: "{{ sftp_volumes }}"
+  no_log: true
+
+- name: Synchroniser les dossiers physiques et SQLite SFTPGo
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ role_path }}/files/sync_sftp_config.py"
+      - "{{ sftp_config_dir }}"
+      - "{{ sftp_storage_dir }}"
+      - "{{ sftp_user_username }}"
+      - "{{ sftp_additional_users.keys() | list | to_json }}"
+      - "{{ '1' if sftp_roms_dir != '' else '0' }}"
+      - "{{ '1' if sftp_switch_dir != '' else '0' }}"
+  changed_when: false

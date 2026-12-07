@@ -1,0 +1,16 @@
+---
+- name: Déployer le conteneur DuckDNS updater
+  community.docker.docker_container:
+    name: duckdns-updater
+    image: "lscr.io/linuxserver/duckdns:latest"
+    pull: true
+    state: started
+    restart_policy: unless-stopped
+    env:
+      SUBDOMAINS: "{{ duckdns_subdomain }}"
+      TOKEN: "{{ duckdns_token }}"
+      TZ: "{{ timezone }}"
+      LOG_FILE: "false"
+    volumes:
+      - "{{ duckdns_config_dir }}:/config"
+  no_log: true

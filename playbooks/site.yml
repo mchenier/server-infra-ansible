@@ -1,0 +1,64 @@
+---
+- name: Déployer l'infrastructure complète Portal Homelab
+  hosts: portal
+  gather_facts: false
+
+  roles:
+    - role: common_dirs
+      tags: [always, dirs]
+
+    - role: duckdns
+      when: enable_duckdns | bool
+      tags: [duckdns]
+
+    - role: fileshare
+      when: enable_fileshare | bool
+      tags: [fileshare]
+
+    - role: plex
+      when: enable_plex | bool
+      tags: [plex]
+
+    - role: sftp
+      when: enable_sftp | bool
+      tags: [sftp]
+
+    - role: torrent
+      when: enable_torrent | bool
+      tags: [torrent]
+
+    - role: homeassistant
+      when: enable_homeassistant | bool
+      tags: [homeassistant]
+
+    - role: samba
+      when: enable_samba | bool
+      tags: [samba]
+
+    - role: tailscale
+      when: enable_tailscale | bool
+      tags: [tailscale]
+
+    - role: duplicati
+      when: enable_duplicati | bool
+      tags: [duplicati]
+
+    - role: dashboard
+      when: enable_dashboard | bool
+      tags: [dashboard]
+
+    - role: web_terminal
+      when: enable_web_terminal | bool
+      tags: [web_terminal]
+
+    - role: sandbox_browser
+      when: enable_sandbox_browser | bool
+      tags: [sandbox_browser]
+
+    - role: luckybackup
+      when: enable_luckybackup | bool
+      tags: [luckybackup]
+
+    - role: marketplace_bot
+      when: enable_marketplace_bot | bool
+      tags: [marketplace_bot]

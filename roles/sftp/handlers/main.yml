@@ -1,0 +1,6 @@
+---
+- name: Restart sftpgo
+  community.docker.docker_container:
+    name: sftpgo
+    state: started
+    restart: true
